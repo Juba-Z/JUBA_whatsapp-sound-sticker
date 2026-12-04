@@ -1,0 +1,22 @@
+{
+  "name": "whatsapp-sticker-bot",
+  "version": "1.0.0",
+  "description": "Local WhatsApp Video & Sound Sticker Maker (Message Yourself)",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "latest",
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0",
+    "multer": "^2.5.0",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

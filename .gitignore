@@ -1,0 +1,10 @@
+node_modules/
+data/
+auth_session/
+.env
+*.txt
+inspect.js
+Sticker Bot.lnk
+Start-Sticker-Bot.bat
+Pin-To-Desktop.bat
+npm-debug.log*

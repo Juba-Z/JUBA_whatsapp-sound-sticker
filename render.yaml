@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: whatsapp-sound-sticker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: /app/data
+      - key: MAX_ACTIVE_SESSIONS
+        value: "25"
+      - key: RATE_LIMIT_MAX
+        value: "30"
