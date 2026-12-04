@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>استيكر صوتي من فيديو — JUBA</title>
+<meta name="description" content="حوّل أي فيديو أو صورة لاستيكر واتساب متحرك 512×512 مع الصوت، كله في متصفحك. صنعه JUBA.">
+<meta property="og:title" content="استيكر صوتي من فيديو — JUBA">
+<meta property="og:description" content="حوّل أي فيديو لاستيكر واتساب متحرك مع الصوت، من غير رفع ولا تسجيل.">
+<style>
+  :root{
+    --bg:#070c14;
+    --card:#0f1724;
+    --card2:#131d2c;
+    --line:rgba(255,255,255,.09);
+    --text:#eef4fb;
+    --muted:#8fa3bb;
+    --green:#25d366;
+    --green-dark:#128c7e;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 600px at 80% -10%, rgba(37,211,102,.16), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(18,140,126,.18), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",sans-serif;
+    line-height:1.65;
+    min-height:100vh;
+    padding:22px 14px 40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:620px;margin:0 auto}
+  header.hero{text-align:center;margin-bottom:18px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;color:#bff3d2;background:rgba(37,211,102,.12);
+    border:1px solid rgba(37,211,102,.35);border-radius:999px;
+    padding:4px 12px;margin-bottom:12px;text-decoration:none;
+  }
+  .badge b{font-weight:700;letter-spacing:.3px}
+  h1{font-size:26px;line-height:1.35;margin:0 0 8px;font-weight:800}
+  h1 span{color:var(--green)}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .card{
+    background:linear-gradient(180deg,var(--card),var(--card2));
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:18px;
+    margin-top:18px;
+    box-shadow:0 18px 40px -24px rgba(0,0,0,.9);
+  }
+  .drop{
+    display:block;border:1.5px dashed rgba(255,255,255,.22);
+    border-radius:16px;padding:26px 16px;text-align:center;
+    cursor:pointer;transition:.18s;background:rgba(255,255,255,.015);
+  }
+  .drop:hover,.drop.over{border-color:var(--green);background:rgba(37,211,102,.07)}
+  .drop .ico{font-size:30px;line-height:1}
+  .drop .t{font-weight:700;margin-top:8px;font-size:15px}
+  .drop .s{color:var(--muted);font-size:12.5px;margin-top:2px}
+  input[type=file]{display:none}
+  .picked{
+    display:flex;align-items:center;gap:10px;justify-content:space-between;
+    background:rgba(37,211,102,.09);border:1px solid rgba(37,211,102,.3);
+    border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13.5px;
+  }
+  .picked .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+  .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:0}
+  .row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+  .field{flex:1 1 180px;min-width:150px}
+  .field label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .field label b{color:var(--text);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--green);height:26px}
+  .btn{
+    width:100%;margin-top:18px;border:0;border-radius:14px;padding:15px 18px;
+    font:inherit;font-weight:800;font-size:16px;color:#04240f;cursor:pointer;
+    background:linear-gradient(180deg,#37e57a,var(--green));
+    box-shadow:0 12px 26px -14px rgba(37,211,102,.9);
+    transition:.15s;
+  }
+  .btn:hover:not(:disabled){transform:translateY(-1px)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+  .btn.ghost{
+    background:transparent;color:var(--text);border:1px solid var(--line);
+    box-shadow:none;font-weight:600;font-size:14px;margin-top:10px;padding:12px
+  }
+  .status{margin-top:14px;font-size:13.5px;color:var(--muted);min-height:20px}
+  .status.err{color:var(--danger)}
+  .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px;display:none}
+  .bar.on{display:block}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green-dark),var(--green));transition:width .3s}
+  .result{display:none;margin-top:4px}
+  .result.on{display:block}
+  .prev{
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    padding:14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid var(--line)
+  }
+  .prev img{width:150px;height:150px;border-radius:14px;background:#000;object-fit:contain;flex:0 0 auto}
+  .prev .info{flex:1 1 160px;min-width:150px}
+  .prev .info h3{margin:0 0 4px;font-size:15px}
+  .prev .info p{margin:0;color:var(--muted);font-size:12.5px}
+  .dl{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin-top:12px;padding:13px;border-radius:13px;text-decoration:none;
+    background:linear-gradient(180deg,#37e57a,var(--green));color:#04240f;font-weight:800;font-size:15px
+  }
+  .dl.alt{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);font-weight:600;font-size:14px}
+  audio{width:100%;margin-top:12px}
+  .how{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .how h3{font-size:14px;margin:0 0 8px}
+  .how ol{margin:0;padding-inline-start:20px;color:var(--muted);font-size:13px}
+  .how li{margin-bottom:6px}
+  .how b{color:var(--text);font-weight:700}
+  .note{margin-top:14px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  footer{margin-top:26px;text-align:center;font-size:12.5px;color:var(--muted)}
+  footer a{color:#bff3d2;text-decoration:none;border-bottom:1px dotted rgba(191,243,210,.5)}
+  .privacy{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;font-size:11.5px;color:#6d8299}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <a class="badge" href="https://github.com/Juba-Z/JUBA_whatsapp-sound-sticker" target="_blank" rel="noopener">صنعه <b>JUBA</b> 👑</a>
+    <h1>استيكر <span>صوتي</span> من أي فيديو</h1>
+    <p class="sub">اختار مقطع من فيديو، وخد استيكر واتساب متحرك 512×512 مع الصوت.</p>
+  </header>
+
+  <div class="card">
+    <label class="drop" id="drop" for="file">
+      <div class="ico">🎬</div>
+      <div class="t">اختار فيديو أو صورة</div>
+      <div class="s">MP4 · MOV · WebM · GIF · JPG · PNG — لحد 20 ميجا</div>
+    </label>
+    <input type="file" id="file" accept="video/*,image/*">
+
+    <div class="picked" id="picked" style="display:none">
+      <span class="nm" id="pickedName"></span>
+      <button class="linkbtn" id="clear" type="button">تغيير</button>
+    </div>
+
+    <div class="row" id="trimRow" style="display:none">
+      <div class="field">
+        <label>البداية <b id="startVal">0.0 ث</b></label>
+        <input type="range" id="start" min="0" max="10" step="0.1" value="0">
+      </div>
+      <div class="field">
+        <label>المدة <b id="durVal">3.0 ث</b></label>
+        <input type="range" id="dur" min="1" max="10" step="0.5" value="3">
+      </div>
+    </div>
+
+    <div class="row" id="audioRow" style="display:none">
+      <div class="field" style="flex:1 1 100%">
+        <label>صوت للاستيكر (اختياري)</label>
+        <input type="file" id="audioFile" accept="audio/*" style="display:block;width:100%;color:var(--muted);font-size:13px;margin-top:4px">
+      </div>
+    </div>
+
+    <button class="btn" id="go" type="button" disabled>حوّل لاستيكر</button>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">المحوّل بيحمّل أول مرة بس (24 ميجا)، بعد كده التحويل سريع.</div>
+
+    <div class="result" id="result">
+      <div class="prev">
+        <img id="prevImg" alt="معاينة الاستيكر">
+        <div class="info">
+          <h3>الاستيكر جاهز ✅</h3>
+          <p id="meta"></p>
+        </div>
+      </div>
+      <a class="dl" id="dlSticker" download="sticker.webp">⬇️ نزّل الاستيكر (webp)</a>
+      <div id="audioOut" style="display:none">
+        <audio id="audioPlayer" controls></audio>
+        <a class="dl alt" id="dlAudio" download="sound.ogg">⬇️ نزّل الصوت (ogg)</a>
+      </div>
+      <button class="btn ghost" id="again" type="button">حوّل مقطع تاني</button>
+
+      <div class="how">
+        <h3>إزاي تستخدمه في واتساب</h3>
+        <ol>
+          <li><b>على الكمبيوتر:</b> افتح واتساب ويب، واسحب ملف <b>sticker.webp</b> جوه المحادثة، وبيتبعت كاستيكر متحرك.</li>
+          <li><b>على الموبايل:</b> نزّل الملف، وبعدها ضيفه من تطبيق استيكرات (Sticker Maker) كاستيكر في باك.</li>
+          <li>الصوت ملف منفصل: ابعته كرسالة صوتية مع الاستيكر.</li>
+        </ol>
+      </div>
+
+      <div class="note">
+        الاستيكر الصوتي اللي الصوت بيشتغل جواه في واتساب مش حاجة رسمية — ده شغل بوت واتساب الأصلي في الريبو.
+        النسخة دي بتطلعلك الاستيكر + الصوت كملفين، وكل التحويل بيحصل في متصفحك.
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    صنعه <a href="https://github.com/Juba-Z/JUBA_whatsapp-sound-sticker" target="_blank" rel="noopener">JUBA</a> ·
+    <a href="https://github.com/Juba-Z/JUBA_whatsapp-sound-sticker" target="_blank" rel="noopener">الكود على GitHub</a>
+    <div class="privacy">🔒 ملفاتك مش بتترفع لأي سيرفر، كل حاجة بتحصل على جهازك</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CDN = [
+    { lib: 'https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js', core: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js' },
+    { lib: 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js', core: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js' }
+  ];
+
+  var MAX_INPUT = 20 * 1024 * 1024;
+  var TARGET = 500 * 1024;
+  var MAX_OUT = 900 * 1024;
+  var LADDER = [
+    { fps: 12, q: 55 },
+    { fps: 10, q: 42 },
+    { fps: 8, q: 30 },
+    { fps: 6, q: 20 }
+  ];
+
+  var el = function (id) { return document.getElementById(id); };
+  var fileEl = el('file'), drop = el('drop'), picked = el('picked'), pickedName = el('pickedName'),
+      clearBtn = el('clear'), trimRow = el('trimRow'), audioRow = el('audioRow'),
+      startEl = el('start'), durEl = el('dur'), startVal = el('startVal'), durVal = el('durVal'),
+      goBtn = el('go'), bar = el('bar'), barFill = el('barFill'), statusEl = el('status'),
+      result = el('result'), prevImg = el('prevImg'), meta = el('meta'),
+      dlSticker = el('dlSticker'), audioOut = el('audioOut'), audioPlayer = el('audioPlayer'),
+      dlAudio = el('dlAudio'), again = el('again'), audioFile = el('audioFile');
+
+  var state = { file: null, kind: null, duration: 0, urls: [] };
+  var ffmpeg = null, ffmpegPromise = null, coreIndex = 0;
+
+  function setStatus(msg, isErr) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (isErr ? ' err' : '');
+  }
+  function setProgress(p) {
+    if (p == null || isNaN(p)) return;
+    bar.classList.add('on');
+    barFill.style.width = Math.max(3, Math.min(100, p * 100)).toFixed(1) + '%';
+  }
+  function hideProgress() { bar.classList.remove('on'); barFill.style.width = '0'; }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('script')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureFFmpeg() {
+    if (ffmpegPromise) return ffmpegPromise;
+    ffmpegPromise = (async function () {
+      if (!window.FFmpeg) {
+        for (var i = 0; i < CDN.length && !window.FFmpeg; i++) {
+          try { await loadScript(CDN[i].lib); } catch (e) {}
+        }
+      }
+      if (!window.FFmpeg || !window.FFmpeg.createFFmpeg) {
+        throw new Error('مكتبة التحويل ما اتحملتش. اتأكد إن النت شغال وجرّب تاني.');
+      }
+      var lastErr = null;
+      for (coreIndex = 0; coreIndex < CDN.length; coreIndex++) {
+        try {
+          var f = window.FFmpeg.createFFmpeg({ log: false, corePath: CDN[coreIndex].core });
+          var seen = {};
+          f.setLogger(function (m) {
+            var line = (m && m.message) || '';
+            var fr = line.match(/frame=\s*(\d+)/);
+            if (fr && state.expectedFrames) {
+              setProgress(parseInt(fr[1], 10) / state.expectedFrames);
+            } else if (/Out of memory|memory access out of bounds|RangeError/i.test(line) && !seen.mem) {
+              seen.mem = true;
+              setStatus('المتصفح قفل من غير ذاكرة كفاية. جرّب مقطع أقصر أو فيديو أصغر.', true);
+            }
+          });
+          await f.load();
+          ffmpeg = f;
+          return f;
+        } catch (err) {
+          lastErr = err;
+          ffmpegPromise = null;
+        }
+      }
+      ffmpegPromise = null;
+      throw lastErr || new Error('المحوّل ما اتحملش.');
+    })();
+    return ffmpegPromise;
+  }
+
+  function resetOutput() {
+    result.classList.remove('on');
+    state.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    state.urls = [];
+    hideProgress();
+  }
+
+  function humanSize(n) {
+    return n < 1024 * 1024 ? Math.round(n / 1024) + ' كيلو' : (n / 1024 / 1024).toFixed(1) + ' ميجا';
+  }
+
+  function pickFile(f) {
+    if (!f) return;
+    resetOutput();
+    if (f.size > MAX_INPUT) {
+      setStatus('الملف أكبر من 20 ميجا. قصّه الأول أو جرّب فيديو أصغر.', true);
+      return;
+    }
+    state.file = f;
+    state.kind = f.type.indexOf('image/') === 0 ? 'image' : 'video';
+    pickedName.textContent = f.name;
+    picked.style.display = 'flex';
+    goBtn.disabled = false;
+
+    if (state.kind === 'video') {
+      trimRow.style.display = 'flex';
+      audioRow.style.display = 'none';
+      var v = document.createElement('video');
+      var url = URL.createObjectURL(f);
+      state.urls.push(url);
+      v.preload = 'metadata';
+      v.onloadedmetadata = function () {
+        var d = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+        state.duration = d;
+        var maxStart = Math.max(0, d - 1);
+        startEl.max = String(Math.max(0, Math.round(maxStart * 10) / 10));
+        startEl.value = '0';
+        durEl.max = String(Math.max(1, Math.min(10, Math.round(d * 10) / 10)));
+        durEl.value = String(Math.min(3, Math.max(1, Math.min(10, d || 3))));
+        syncLabels();
+        setStatus(d ? 'طول الفيديو ' + d.toFixed(1) + ' ثانية. حدد المقطع اللي عايزه.' : 'حدد المقطع اللي عايزه.');
+      };
+      v.onerror = function () {
+        setStatus('المتصفح مش قادر يقرا الفيديو ده. جرّب MP4.', true);
+      };
+      v.src = url;
+    } else {
+      trimRow.style.display = 'none';
+      audioRow.style.display = 'flex';
+      setStatus('اختار صورة، وتقدر تضيف ملف صوت معاها.');
+    }
+  }
+
+  function syncLabels() {
+    startVal.textContent = parseFloat(startEl.value).toFixed(1) + ' ث';
+    durVal.textContent = parseFloat(durEl.value).toFixed(1) + ' ث';
+  }
+
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+  });
+  fileEl.addEventListener('change', function () { pickFile(fileEl.files && fileEl.files[0]); });
+  clearBtn.addEventListener('click', function () {
+    fileEl.value = '';
+    state.file = null;
+    picked.style.display = 'none';
+    trimRow.style.display = 'none';
+    audioRow.style.display = 'none';
+    goBtn.disabled = true;
+    resetOutput();
+    setStatus('اختار فيديو أو صورة.');
+  });
+  startEl.addEventListener('input', syncLabels);
+  durEl.addEventListener('input', syncLabels);
+
+  function buildExif() {
+    var json = JSON.stringify({
+      'sticker-pack-id': 'com.juba.soundsticker.web',
+      'sticker-pack-name': 'استيكرات JUBA',
+      'sticker-pack-publisher': 'JUBA',
+      emojis: ['🔊']
+    });
+    var jsonBytes = new TextEncoder().encode(json);
+    var header = new Uint8Array([73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 65, 87, 7, 0, 0, 0, 0, 0, 22, 0, 0, 0]);
+    new DataView(header.buffer).setUint32(14, jsonBytes.length, true);
+    var out = new Uint8Array(header.length + jsonBytes.length);
+    out.set(header, 0);
+    out.set(jsonBytes, header.length);
+    return out;
+  }
+
+  function riffChunk(id, data) {
+    var pad = data.length % 2;
+    var out = new Uint8Array(8 + data.length + pad);
+    for (var i = 0; i < 4; i++) out[i] = id.charCodeAt(i);
+    new DataView(out.buffer).setUint32(4, data.length, true);
+    out.set(data, 8);
+    return out;
+  }
+
+  // Adds WhatsApp sticker metadata (EXIF chunk) to an animated/still WebP.
+  function attachExif(buf) {
+    try {
+      if (buf.length < 20) return buf;
+      var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      var tag = function (o) { return String.fromCharCode(buf[o], buf[o + 1], buf[o + 2], buf[o + 3]); };
+      if (tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return buf;
+
+      var off = 12, chunks = [];
+      while (off + 8 <= buf.length) {
+        var id = tag(off);
+        var size = dv.getUint32(off + 4, true);
+        var total = 8 + size + (size % 2);
+        if (off + total > buf.length + 1) break;
+        chunks.push({ id: id, start: off, total: Math.min(total, buf.length - off) });
+        off += total;
+      }
+      if (!chunks.length) return buf;
+
+      var exif = buildExif();
+      var parts = [], placed = false;
+      for (var i = 0; i < chunks.length; i++) {
+        var c = chunks[i];
+        if (c.id === 'EXIF') continue;
+        var raw = buf.subarray(c.start, c.start + c.total);
+        if (c.id === 'VP8X' && c.total >= 18) {
+          var copy = new Uint8Array(raw);
+          copy[8] = copy[8] | 0x08; // EXIF flag
+          parts.push(copy);
+          placed = true;
+        } else {
+          parts.push(raw);
+        }
+      }
+      if (!placed) return buf;
+      // EXIF goes after the image data chunks (VP8X, ANIM, ANMF...), per the WebP container spec.
+      parts.push(riffChunk('EXIF', exif));
+
+      var bodyLen = 4;
+      for (var j = 0; j < parts.length; j++) bodyLen += parts[j].length;
+      var outBuf = new Uint8Array(8 + bodyLen);
+      outBuf.set([82, 73, 70, 70], 0);
+      new DataView(outBuf.buffer).setUint32(4, bodyLen, true);
+      outBuf.set([87, 69, 66, 80], 8);
+      var p = 12;
+      for (var k = 0; k < parts.length; k++) { outBuf.set(parts[k], p); p += parts[k].length; }
+      return outBuf;
+    } catch (e) {
+      return buf;
+    }
+  }
+
+  function vfChain(fps) {
+    return 'fps=' + fps +
+      ',scale=512:512:force_original_aspect_ratio=decrease' +
+      ',pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000' +
+      ',setsar=1,format=yuva420p';
+  }
+
+  function extOf(name, fallback) {
+    var m = /\.([a-z0-9]{2,5})$/i.exec(name || '');
+    return m ? m[1].toLowerCase() : fallback;
+  }
+
+  function fsWrite(name, data) { ffmpeg.FS('writeFile', name, data); }
+  function fsRead(name) { return ffmpeg.FS('readFile', name); }
+  function fsDel(name) { try { ffmpeg.FS('unlink', name); } catch (e) {} }
+
+  async function convert() {
+    if (!state.file) return;
+    goBtn.disabled = true;
+    result.classList.remove('on');
+    hideProgress();
+    try {
+      setStatus('بحمّل المحوّل... أول مرة بس، 24 ميجا.');
+      setProgress(0.02);
+      await ensureFFmpeg();
+
+      var start = parseFloat(startEl.value) || 0;
+      var dur = parseFloat(durEl.value) || 3;
+      if (state.duration && start + dur > state.duration) {
+        dur = Math.max(1, state.duration - start);
+      }
+
+      var ext = extOf(state.file.name, state.kind === 'image' ? 'jpg' : 'mp4');
+      var inName = 'in.' + ext;
+      setStatus('بقرا الملف...');
+      fsWrite(inName, new Uint8Array(await state.file.arrayBuffer()));
+
+      var best = null, bestPreset = null;
+      for (var i = 0; i < LADDER.length; i++) {
+        var p = LADDER[i];
+        setStatus('بحوّل لاستيكر... (' + p.fps + ' إطار/ث)');
+        state.expectedFrames = Math.round(dur * p.fps);
+        setProgress(0.05);
+        var args;
+        if (state.kind === 'image') {
+          args = ['-y', '-loop', '1', '-t', '2', '-i', inName, '-vf', vfChain(p.fps),
+            '-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '6',
+            '-q:v', String(p.q), '-loop', '0', '-an', '-vsync', '0', 'out.webp'];
+        } else {
+          args = ['-y', '-ss', String(start), '-t', String(dur), '-i', inName, '-vf', vfChain(p.fps),
+            '-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '6',
+            '-q:v', String(p.q), '-loop', '0', '-an', '-vsync', '0', 'out.webp'];
+        }
+        await ffmpeg.run.apply(ffmpeg, args);
+        var raw = fsRead('out.webp');
+        fsDel('out.webp');
+        if (!raw || !raw.length) throw new Error('التحويل فشل. جرّب فيديو تاني (MP4).');
+        var tagged = attachExif(raw);
+        if (!best || tagged.length < best.length) { best = tagged; bestPreset = p; }
+        if (tagged.length <= TARGET) break;
+      }
+
+      if (!best) throw new Error('مفيش ملف ناتج. جرّب تاني.');
+      if (best.length > MAX_OUT) {
+        throw new Error('الاستيكر طلع ' + humanSize(best.length) + '، أكبر من حد واتساب (900 كيلو). قصّر المدة وجرّب تاني.');
+      }
+      setProgress(0.85);
+
+      var audioBuf = null;
+      if (state.kind === 'video') {
+        try {
+          setStatus('بستخرج الصوت...');
+          await ffmpeg.run('-y', '-ss', String(start), '-t', String(dur), '-i', inName,
+            '-vn', '-c:a', 'libopus', '-b:a', '64k', '-ac', '1', '-f', 'ogg', 'sound.ogg');
+          var a = fsRead('sound.ogg');
+          fsDel('sound.ogg');
+          if (a && a.length) audioBuf = a;
+        } catch (e) {
+          audioBuf = null;
+        }
+      } else if (audioFile.files && audioFile.files[0]) {
+        try {
+          setStatus('بستخرج الصوت...');
+          var af = audioFile.files[0];
+          var aExt = extOf(af.name, 'mp3');
+          fsWrite('aud.' + aExt, new Uint8Array(await af.arrayBuffer()));
+          await ffmpeg.run('-y', '-t', '10', '-i', 'aud.' + aExt,
+            '-vn', '-c:a', 'libopus', '-b:a', '64k', '-ac', '1', '-f', 'ogg', 'sound.ogg');
+          var a2 = fsRead('sound.ogg');
+          fsDel('sound.ogg');
+          fsDel('aud.' + aExt);
+          if (a2 && a2.length) audioBuf = a2;
+        } catch (e) {
+          audioBuf = null;
+        }
+      }
+      fsDel(inName);
+
+      var stickerBlob = new Blob([best], { type: 'image/webp' });
+      var stickerUrl = URL.createObjectURL(stickerBlob);
+      state.urls.push(stickerUrl);
+      prevImg.src = stickerUrl;
+      dlSticker.href = stickerUrl;
+      dlSticker.download = 'sticker.webp';
+
+      meta.textContent = humanSize(best.length) + ' · 512×512 · ' + bestPreset.fps + ' إطار/ث' +
+        (audioBuf ? ' · مع صوت' : '');
+
+      if (audioBuf) {
+        var audioBlob = new Blob([audioBuf], { type: 'audio/ogg' });
+        var audioUrl = URL.createObjectURL(audioBlob);
+        state.urls.push(audioUrl);
+        audioPlayer.src = audioUrl;
+        dlAudio.href = audioUrl;
+        dlAudio.download = 'sound.ogg';
+        audioOut.style.display = 'block';
+      } else {
+        audioOut.style.display = 'none';
+      }
+
+      setProgress(1);
+      setStatus('تم ✅ الاستيكر جاهز.');
+      result.classList.add('on');
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      setStatus((err && err.message) ? err.message : 'حصلت مشكلة في التحويل. جرّب تاني.', true);
+    } finally {
+      goBtn.disabled = false;
+      setTimeout(hideProgress, 900);
+      state.expectedFrames = 0;
+    }
+  }
+
+  goBtn.addEventListener('click', convert);
+  again.addEventListener('click', function () {
+    resetOutput();
+    result.classList.remove('on');
+    setStatus('اختار مقطع تاني من نفس الفيديو، أو غيّر الملف.');
+    document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  syncLabels();
+})();
+</script>
+</body>
+</html>
