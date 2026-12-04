@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صانع ملصقات واتساب الصوتية</title>
+  <title>استوديو ملصقات واتساب الصوتية</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,16 +11,17 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h7a9 9 0 0 0 0-18Z" />
-            <path d="M9 10v4" />
-            <path d="M13 8v8" />
-            <path d="M17 11v2" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 10v4" />
+            <path d="M9 7v10" />
+            <path d="M13 5v14" />
+            <path d="M17 8v8" />
+            <path d="M21 11v2" />
           </svg>
         </div>
         <div>
-          <h1>صانع ملصقات واتساب الصوتية</h1>
-          <p class="subtitle">اربط حسابك بنفسك وحوّل أي فيديو لملصق صوتي وابعته لنفسك أو لأي رقم على واتساب</p>
+          <h1>استوديو ملصقات واتساب الصوتية</h1>
+          <p class="subtitle">حوّل أي فيديو إلى ملصق واتساب متحرك بصوت حقيقي وأرسله فوراً لأي شات</p>
         </div>
       </div>
 
@@ -35,11 +36,26 @@
       </div>
     </header>
 
+    <div class="steps-strip" aria-label="خطوات الاستخدام">
+      <div class="step-pill">
+        <span class="step-num">١</span>
+        <span>اربط حسابك بالـ QR أو رقم الهاتف</span>
+      </div>
+      <div class="step-pill">
+        <span class="step-num">٢</span>
+        <span>ارفع الفيديو وقص المقطع حتى 10 ثوانٍ</span>
+      </div>
+      <div class="step-pill">
+        <span class="step-num">٣</span>
+        <span>اكتب رقم المستلم واضغط إرسال فوراً</span>
+      </div>
+    </div>
+
     <main class="main-grid">
       <!-- Step 1: User's Own WhatsApp Connection -->
       <section class="card" aria-labelledby="connTitle">
         <div class="card-header">
-          <h2 id="connTitle">1. اربط حسابك على واتساب</h2>
+          <h2 id="connTitle">ربط حساب واتساب</h2>
           <button id="reconnectBtn" type="button" class="btn btn-ghost">تحديث</button>
         </div>
 
@@ -55,7 +71,7 @@
             </div>
           </div>
           <p class="hint-text">
-            حسابك متصل الآن وجاهز لإرسال الملصقات الصوتية من رقمك لأي شخص أو لنفسك.
+            حسابك جاهز الآن! يمكنك إرسال الملصقات الصوتية لنفسك أو لأي رقم واتساب آخر.
           </p>
         </div>
 
@@ -63,7 +79,7 @@
         <div id="authView">
           <div class="tabs" role="tablist">
             <button id="tabQr" type="button" class="tab active" role="tab" aria-selected="true">
-              رمز QR
+              مسح رمز QR
             </button>
             <button id="tabPair" type="button" class="tab" role="tab" aria-selected="false">
               رمز الاقتران
@@ -79,7 +95,7 @@
               <img id="qrImage" class="qr-image hidden" alt="رمز QR لربط واتساب" />
             </div>
             <p class="hint-text">
-              في واتساب: الأجهزة المرتبطة &larr; ربط جهاز &larr; امسح الرمز.
+              افتح واتساب &larr; الأجهزة المرتبطة &larr; ربط جهاز &larr; وامسح الرمز.
             </p>
           </div>
 
@@ -119,8 +135,8 @@
       <div class="stack">
         <section class="card" aria-labelledby="studioTitle">
           <div class="card-header">
-            <h2 id="studioTitle">2. اختر المستلم وحوّل الفيديو</h2>
-            <span class="meta-chip">حتى 10 ثوانٍ • صوت Opus</span>
+            <h2 id="studioTitle">صناعة وإرسال الملصق</h2>
+            <span class="meta-chip">WebP 512&times;512 + Opus</span>
           </div>
 
           <!-- Recipient Selection -->
@@ -184,7 +200,7 @@
             <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="رفع ملف فيديو">
               <input id="videoInput" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" hidden />
               <div class="drop-zone-content">
-                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" x2="12" y1="3" y2="15" />
@@ -231,9 +247,12 @@
               <div class="toggle-card">
                 <label class="toggle-row" for="includeAudioToggle">
                   <div>
-                    <span class="toggle-title">تضمين الصوت (Sound Sticker)</span>
+                    <div class="toggle-title-row">
+                      <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                      <span class="toggle-title">تضمين الصوت (Sound Sticker)</span>
+                    </div>
                     <span class="toggle-desc">
-                      إرفاق مسار الصوت المقتطع بصيغة Ogg Opus داخل الملصق المتحرك.
+                      دمج الصوت بصيغة Ogg Opus ليشتغل عند الضغط على الملصق في واتساب.
                     </span>
                   </div>
                   <input id="includeAudioToggle" type="checkbox" class="switch-input" checked />
@@ -272,7 +291,7 @@
         <!-- Sent Result Card -->
         <section id="resultSection" class="card hidden" aria-live="polite">
           <div class="card-header">
-            <h2>تم إرسال الملصق بنجاح!</h2>
+            <h2>تم إرسال الملصق بنجاح</h2>
             <span id="resultTypeChip" class="meta-chip">ملصق صوتي</span>
           </div>
 
@@ -282,13 +301,16 @@
             </div>
 
             <div class="claim-details">
-              <div class="code-row">
-                <span class="field-label" style="margin: 0;">تم الإرسال إلى:</span>
-                <span id="resultPhone" class="code-value" dir="ltr">+20...</span>
+              <div class="wa-bubble-row">
+                <div>
+                  <span class="field-label" style="margin: 0; color: rgba(233, 237, 239, 0.8);">تم الإرسال إلى:</span>
+                  <span id="resultPhone" class="code-value" dir="ltr">+20...</span>
+                </div>
+                <span class="double-check" aria-label="تم الإرسال">✓✓</span>
               </div>
 
               <div id="resultAudioWrap" class="hidden">
-                <span class="field-label">معاينة الصوت المرسل:</span>
+                <span class="field-label">معاينة الصوت المدمج:</span>
                 <audio id="resultAudioPreview" class="audio-player" controls></audio>
               </div>
 
