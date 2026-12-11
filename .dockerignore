@@ -1,8 +1,0 @@
-node_modules
-data
-auth_session
-.env
-*.txt
-inspect.js
-.git
-npm-debug.log*

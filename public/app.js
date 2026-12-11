@@ -1,264 +1,394 @@
-const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024;
-const ALLOWED_VIDEO_EXTS = ['.mp4', '.mov', '.webm'];
-const SESSION_STORAGE_KEY = 'wa_sticker_session_id';
-const PHONE_STORAGE_KEY = 'wa_sticker_last_phone';
-const CC_STORAGE_KEY = 'wa_sticker_last_cc';
+const MAX_FILE_BYTES = 30 * 1024 * 1024;
+const MAX_DURATION_SEC = 10;
+const MIN_DURATION_SEC = 0.5;
+const LAST_RECIPIENT_KEY = 'juba_last_recipient';
 
 const els = {
+  pinOverlay: document.getElementById('pinOverlay'),
+  pinForm: document.getElementById('pinForm'),
+  pinInput: document.getElementById('pinInput'),
+  pinSubmitBtn: document.getElementById('pinSubmitBtn'),
+  pinErrorBanner: document.getElementById('pinErrorBanner'),
+  pinErrorText: document.getElementById('pinErrorText'),
+
   statusBadge: document.getElementById('statusBadge'),
+  statusWave: document.getElementById('statusWave'),
+  statusConnectedDot: document.getElementById('statusConnectedDot'),
   statusText: document.getElementById('statusText'),
   logoutBtn: document.getElementById('logoutBtn'),
+
+  pairCard: document.getElementById('pairCard'),
   reconnectBtn: document.getElementById('reconnectBtn'),
-  connectionErrorBox: document.getElementById('connectionErrorBox'),
-  connectedView: document.getElementById('connectedView'),
-  connectedName: document.getElementById('connectedName'),
-  connectedPhone: document.getElementById('connectedPhone'),
-  authView: document.getElementById('authView'),
   tabQr: document.getElementById('tabQr'),
-  tabPair: document.getElementById('tabPair'),
-  panelQr: document.getElementById('panelQr'),
-  panelPair: document.getElementById('panelPair'),
-  qrPlaceholder: document.getElementById('qrPlaceholder'),
+  tabPhone: document.getElementById('tabPhone'),
+  qrPanel: document.getElementById('qrPanel'),
+  phonePanel: document.getElementById('phonePanel'),
+  qrLoadingWave: document.getElementById('qrLoadingWave'),
   qrImage: document.getElementById('qrImage'),
   pairForm: document.getElementById('pairForm'),
   pairCountrySelect: document.getElementById('pairCountrySelect'),
   pairPhoneInput: document.getElementById('pairPhoneInput'),
   pairBtn: document.getElementById('pairBtn'),
-  pairingCodeBox: document.getElementById('pairingCodeBox'),
-  pairingCodeValue: document.getElementById('pairingCodeValue'),
-  targetOtherTab: document.getElementById('targetOtherTab'),
-  targetSelfTab: document.getElementById('targetSelfTab'),
-  targetPhoneWrap: document.getElementById('targetPhoneWrap'),
-  targetSelfNote: document.getElementById('targetSelfNote'),
+  pairIdleText: document.getElementById('pairIdleText'),
+  pairWave: document.getElementById('pairWave'),
+  pairCodePanel: document.getElementById('pairCodePanel'),
+  pairCodeValue: document.getElementById('pairCodeValue'),
+  pairErrorBanner: document.getElementById('pairErrorBanner'),
+  pairErrorText: document.getElementById('pairErrorText'),
+
+  dropzone: document.getElementById('dropzone'),
+  videoInput: document.getElementById('videoInput'),
+  changeVideoBtn: document.getElementById('changeVideoBtn'),
+  filePill: document.getElementById('filePill'),
+  fileName: document.getElementById('fileName'),
+  fileSize: document.getElementById('fileSize'),
+
+  trimBlock: document.getElementById('trimBlock'),
+  trimTrack: document.getElementById('trimTrack'),
+  trimSelection: document.getElementById('trimSelection'),
+  trimPlayhead: document.getElementById('trimPlayhead'),
+  startHandle: document.getElementById('startHandle'),
+  endHandle: document.getElementById('endHandle'),
+  trimStartReadout: document.getElementById('trimStartReadout'),
+  trimDurationReadout: document.getElementById('trimDurationReadout'),
+  trimEndReadout: document.getElementById('trimEndReadout'),
+
+  recipientSelect: document.getElementById('recipientSelect'),
+  deleteContactBtn: document.getElementById('deleteContactBtn'),
+  newRecipientFields: document.getElementById('newRecipientFields'),
   recipientCountrySelect: document.getElementById('recipientCountrySelect'),
   recipientPhoneInput: document.getElementById('recipientPhoneInput'),
-  modeVideoTab: document.getElementById('modeVideoTab'),
-  modeImageAudioTab: document.getElementById('modeImageAudioTab'),
-  videoModePanel: document.getElementById('videoModePanel'),
-  imageAudioModePanel: document.getElementById('imageAudioModePanel'),
-  dropZone: document.getElementById('dropZone'),
-  videoInput: document.getElementById('videoInput'),
-  videoEditor: document.getElementById('videoEditor'),
-  videoFileName: document.getElementById('videoFileName'),
-  changeVideoBtn: document.getElementById('changeVideoBtn'),
-  videoPreview: document.getElementById('videoPreview'),
-  startTimeInput: document.getElementById('startTimeInput'),
-  startTimeReadout: document.getElementById('startTimeReadout'),
-  durationSlider: document.getElementById('durationSlider'),
-  durationReadout: document.getElementById('durationReadout'),
-  includeAudioToggle: document.getElementById('includeAudioToggle'),
-  imageFileInput: document.getElementById('imageFileInput'),
-  audioFileInput: document.getElementById('audioFileInput'),
-  sendStickerBtn: document.getElementById('sendStickerBtn'),
-  submitSpinner: document.getElementById('submitSpinner'),
-  submitBtnText: document.getElementById('submitBtnText'),
-  errorBox: document.getElementById('errorBox'),
-  resultSection: document.getElementById('resultSection'),
-  resultTypeChip: document.getElementById('resultTypeChip'),
-  resultWebpPreview: document.getElementById('resultWebpPreview'),
-  resultPhone: document.getElementById('resultPhone'),
-  resultAudioWrap: document.getElementById('resultAudioWrap'),
-  resultAudioPreview: document.getElementById('resultAudioPreview'),
-  resultMetaText: document.getElementById('resultMetaText')
+  saveContactCheck: document.getElementById('saveContactCheck'),
+  contactNameInput: document.getElementById('contactNameInput'),
+
+  soundToggle: document.getElementById('soundToggle'),
+  soundOnIcon: document.getElementById('soundOnIcon'),
+  soundOffIcon: document.getElementById('soundOffIcon'),
+  soundToggleSub: document.getElementById('soundToggleSub'),
+
+  sendBtn: document.getElementById('sendBtn'),
+  sendIdleLabel: document.getElementById('sendIdleLabel'),
+  sendWaveLabel: document.getElementById('sendWaveLabel'),
+  errorBanner: document.getElementById('errorBanner'),
+  errorText: document.getElementById('errorText'),
+
+  stageTitleText: document.getElementById('stageTitleText'),
+  stageMeta: document.getElementById('stageMeta'),
+  livePreviewWrap: document.getElementById('livePreviewWrap'),
+  emptyStage: document.getElementById('emptyStage'),
+  previewVideo: document.getElementById('previewVideo'),
+  autoplayPrompt: document.getElementById('autoplayPrompt'),
+  unblockAudioBtn: document.getElementById('unblockAudioBtn'),
+  playbackBar: document.getElementById('playbackBar'),
+  playPauseBtn: document.getElementById('playPauseBtn'),
+  playIcon: document.getElementById('playIcon'),
+  pauseIcon: document.getElementById('pauseIcon'),
+  currentTimeLabel: document.getElementById('currentTimeLabel'),
+  clipRangeLabel: document.getElementById('clipRangeLabel'),
+
+  resultWrap: document.getElementById('resultWrap'),
+  resultRecipientLabel: document.getElementById('resultRecipientLabel'),
+  successBannerText: document.getElementById('successBannerText'),
+  backToEditBtn: document.getElementById('backToEditBtn'),
+  sendAnotherBtn: document.getElementById('sendAnotherBtn'),
+  resultStickerImg: document.getElementById('resultStickerImg'),
+  resultSoundBadge: document.getElementById('resultSoundBadge')
 };
 
-let sessionId = localStorage.getItem(SESSION_STORAGE_KEY) || '';
-let waConnected = false;
-let sendToSelf = false;
-let activeMode = 'video';
-let selectedVideo = null;
-let currentVideoUrl = null;
-let programmaticSeek = false;
+const state = {
+  authenticated: true,
+  waStatus: 'connecting',
+  contacts: [],
+  selectedFile: null,
+  videoObjectUrl: null,
+  videoDuration: 0,
+  trimStart: 0,
+  trimEnd: 0,
+  soundEnabled: true,
+  isSending: false,
+  activeHandle: null,
+  rafId: null,
+  statusTimer: null
+};
 
-const savedCc = localStorage.getItem(CC_STORAGE_KEY);
-if (savedCc !== null) {
-  els.recipientCountrySelect.value = savedCc;
-}
-const savedPhone = localStorage.getItem(PHONE_STORAGE_KEY);
-if (savedPhone) {
-  els.recipientPhoneInput.value = savedPhone;
-}
-
-els.recipientCountrySelect.addEventListener('change', () => {
-  localStorage.setItem(CC_STORAGE_KEY, els.recipientCountrySelect.value);
-});
-els.recipientPhoneInput.addEventListener('input', () => {
-  localStorage.setItem(PHONE_STORAGE_KEY, els.recipientPhoneInput.value.trim());
-});
-
-function sessionHeaders(extra = {}) {
-  return sessionId ? { ...extra, 'x-session-id': sessionId } : extra;
+function formatTimecode(sec) {
+  const safe = Math.max(0, Number.isFinite(sec) ? sec : 0);
+  const mins = Math.floor(safe / 60);
+  const rem = safe - mins * 60;
+  const whole = Math.floor(rem);
+  const tenths = Math.floor((rem - whole) * 10);
+  return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenths}`;
 }
 
-function setAuthTab(mode) {
-  const isQr = mode === 'qr';
-  els.tabQr.classList.toggle('active', isQr);
-  els.tabPair.classList.toggle('active', !isQr);
-  els.tabQr.setAttribute('aria-selected', String(isQr));
-  els.tabPair.setAttribute('aria-selected', String(!isQr));
-  els.panelQr.classList.toggle('hidden', !isQr);
-  els.panelPair.classList.toggle('hidden', isQr);
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
 }
-
-els.tabQr.addEventListener('click', () => setAuthTab('qr'));
-els.tabPair.addEventListener('click', () => setAuthTab('pair'));
-
-function setTargetMode(toSelf) {
-  sendToSelf = toSelf;
-  els.targetOtherTab.classList.toggle('active', !toSelf);
-  els.targetSelfTab.classList.toggle('active', toSelf);
-  els.targetOtherTab.setAttribute('aria-selected', String(!toSelf));
-  els.targetSelfTab.setAttribute('aria-selected', String(toSelf));
-  els.targetPhoneWrap.classList.toggle('hidden', toSelf);
-  els.targetSelfNote.classList.toggle('hidden', !toSelf);
-}
-
-els.targetOtherTab.addEventListener('click', () => setTargetMode(false));
-els.targetSelfTab.addEventListener('click', () => setTargetMode(true));
-
-function switchMediaMode(mode) {
-  activeMode = mode;
-  const isVideo = mode === 'video';
-  els.modeVideoTab.classList.toggle('active', isVideo);
-  els.modeImageAudioTab.classList.toggle('active', !isVideo);
-  els.modeVideoTab.setAttribute('aria-selected', String(isVideo));
-  els.modeImageAudioTab.setAttribute('aria-selected', String(!isVideo));
-  els.videoModePanel.classList.toggle('hidden', !isVideo);
-  els.imageAudioModePanel.classList.toggle('hidden', isVideo);
-  clearError();
-}
-
-els.modeVideoTab.addEventListener('click', () => switchMediaMode('video'));
-els.modeImageAudioTab.addEventListener('click', () => switchMediaMode('imageAudio'));
 
 function showError(msg) {
-  els.errorBox.textContent = msg;
-  els.errorBox.classList.remove('hidden');
+  els.errorText.textContent = msg;
+  els.errorBanner.classList.remove('hidden');
 }
 
 function clearError() {
-  els.errorBox.textContent = '';
-  els.errorBox.classList.add('hidden');
+  els.errorText.textContent = '';
+  els.errorBanner.classList.add('hidden');
 }
 
-function getStatusLabel(status) {
-  switch (status) {
-    case 'connected':
-      return 'حسابك متصل';
-    case 'qr':
-      return 'بانتظار مسح رمز QR';
-    case 'pairing':
-      return 'بانتظار إدخال رمز الاقتران';
-    case 'connecting':
-      return 'جاري الاتصال بواتساب...';
-    case 'error':
-      return 'تعذر الاتصال';
-    default:
-      return 'غير متصل';
+function showPairError(msg) {
+  els.pairErrorText.textContent = msg;
+  els.pairErrorBanner.classList.remove('hidden');
+}
+
+function clearPairError() {
+  els.pairErrorText.textContent = '';
+  els.pairErrorBanner.classList.add('hidden');
+}
+
+function showPinLock(errorMsg = '') {
+  state.authenticated = false;
+  els.pinOverlay.classList.remove('hidden');
+  if (errorMsg) {
+    els.pinErrorText.textContent = errorMsg;
+    els.pinErrorBanner.classList.remove('hidden');
+  } else {
+    els.pinErrorBanner.classList.add('hidden');
+  }
+  els.pinInput.focus();
+}
+
+function hidePinLock() {
+  state.authenticated = true;
+  els.pinOverlay.classList.add('hidden');
+  els.pinErrorBanner.classList.add('hidden');
+  els.pinInput.value = '';
+}
+
+function updateSendButtonState() {
+  els.sendBtn.disabled = !state.selectedFile || state.videoDuration <= 0 || state.isSending;
+}
+
+function setSendingUI(sending) {
+  state.isSending = sending;
+  els.sendIdleLabel.classList.toggle('hidden', sending);
+  els.sendWaveLabel.classList.toggle('hidden', !sending);
+  updateSendButtonState();
+}
+
+// Pairing tab toggle (QR default, Phone secondary)
+function setPairTab(mode) {
+  const isQr = mode === 'qr';
+  els.tabQr.classList.toggle('is-active', isQr);
+  els.tabPhone.classList.toggle('is-active', !isQr);
+  els.tabQr.setAttribute('aria-selected', String(isQr));
+  els.tabPhone.setAttribute('aria-selected', String(!isQr));
+  els.qrPanel.classList.toggle('hidden', !isQr);
+  els.phonePanel.classList.toggle('hidden', isQr);
+}
+
+els.tabQr.addEventListener('click', () => setPairTab('qr'));
+els.tabPhone.addEventListener('click', () => setPairTab('phone'));
+
+// Saved recipients dropdown
+function renderRecipientsDropdown(preferredValue = null) {
+  const previous = preferredValue ?? els.recipientSelect.value ?? localStorage.getItem(LAST_RECIPIENT_KEY) ?? 'self';
+  els.recipientSelect.innerHTML = '';
+
+  const selfOpt = document.createElement('option');
+  selfOpt.value = 'self';
+  selfOpt.textContent = 'رسائل لنفسي';
+  els.recipientSelect.appendChild(selfOpt);
+
+  for (const c of state.contacts) {
+    const opt = document.createElement('option');
+    opt.value = `contact:${c.id}`;
+    const prefix = c.countryCode ? `+${c.countryCode}` : '';
+    opt.textContent = `${c.name} (${prefix}${c.phone})`;
+    els.recipientSelect.appendChild(opt);
+  }
+
+  const newOpt = document.createElement('option');
+  newOpt.value = 'new';
+  newOpt.textContent = 'رقم جديد...';
+  els.recipientSelect.appendChild(newOpt);
+
+  const hasPrevious = [...els.recipientSelect.options].some((o) => o.value === previous);
+  els.recipientSelect.value = hasPrevious ? previous : 'self';
+  syncRecipientUI();
+}
+
+function syncRecipientUI() {
+  const val = els.recipientSelect.value;
+  const isNew = val === 'new';
+  const isSaved = val.startsWith('contact:');
+
+  els.newRecipientFields.classList.toggle('hidden', !isNew);
+  els.deleteContactBtn.classList.toggle('hidden', !isSaved);
+  if (!isNew) {
+    localStorage.setItem(LAST_RECIPIENT_KEY, val);
   }
 }
 
-function renderStatus(data) {
-  if (data.sessionId && data.sessionId !== sessionId) {
-    sessionId = data.sessionId;
-    localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+els.recipientSelect.addEventListener('change', syncRecipientUI);
+
+els.saveContactCheck.addEventListener('change', () => {
+  els.contactNameInput.classList.toggle('hidden', !els.saveContactCheck.checked);
+  if (els.saveContactCheck.checked) {
+    els.contactNameInput.focus();
   }
+});
 
-  const st = data.status || 'disconnected';
-  waConnected = st === 'connected';
-
-  els.statusBadge.className = `status-badge status-${st}`;
-  els.statusText.textContent = getStatusLabel(st);
-
-  els.logoutBtn.classList.toggle('hidden', !waConnected);
-  els.connectedView.classList.toggle('hidden', !waConnected);
-  els.authView.classList.toggle('hidden', waConnected);
-
-  if (waConnected && data.user) {
-    els.connectedName.textContent = data.user.name || 'حسابي';
-    els.connectedPhone.textContent = data.user.phone ? `+${data.user.phone}` : data.user.id || '';
-  }
-
-  if (data.lastError) {
-    els.connectionErrorBox.textContent = data.lastError;
-    els.connectionErrorBox.classList.remove('hidden');
-  } else {
-    els.connectionErrorBox.classList.add('hidden');
-  }
-
-  if (data.qrCodeDataUrl) {
-    els.qrImage.src = data.qrCodeDataUrl;
-    els.qrImage.classList.remove('hidden');
-    els.qrPlaceholder.classList.add('hidden');
-  } else {
-    els.qrImage.classList.add('hidden');
-    els.qrPlaceholder.classList.remove('hidden');
-  }
-
-  if (data.pairingCode) {
-    els.pairingCodeValue.textContent = data.pairingCode;
-    els.pairingCodeBox.classList.remove('hidden');
-  } else {
-    els.pairingCodeBox.classList.add('hidden');
-  }
-}
-
-async function fetchStatus() {
+async function loadContacts() {
   try {
-    const res = await fetch('/api/status', {
-      headers: sessionHeaders(),
-      cache: 'no-store'
-    });
+    const res = await fetch('/api/contacts', { cache: 'no-store' });
+    if (res.status === 401) {
+      showPinLock();
+      return;
+    }
     if (!res.ok) return;
-    renderStatus(await res.json());
+    const data = await res.json();
+    state.contacts = Array.isArray(data.contacts) ? data.contacts : [];
+    renderRecipientsDropdown(localStorage.getItem(LAST_RECIPIENT_KEY) || 'self');
   } catch {
-    // Ignore transient polling failures
+    // Keep default options when offline
+  }
+}
+
+els.deleteContactBtn.addEventListener('click', async () => {
+  const val = els.recipientSelect.value;
+  if (!val.startsWith('contact:')) return;
+  const id = val.slice('contact:'.length);
+  try {
+    const res = await fetch(`/api/contacts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.status === 401) {
+      showPinLock();
+      return;
+    }
+    if (!res.ok) return;
+    state.contacts = state.contacts.filter((c) => c.id !== id);
+    localStorage.setItem(LAST_RECIPIENT_KEY, 'self');
+    renderRecipientsDropdown('self');
+  } catch {
+    showError('تعذر حذف جهة الاتصال.');
+  }
+});
+
+// Connection status & pairing
+function renderConnectionStatus(data) {
+  const st = data.status || 'disconnected';
+  state.waStatus = st;
+
+  const isConnected = st === 'connected';
+  els.statusBadge.classList.toggle('is-ready', isConnected);
+  els.statusBadge.classList.toggle('is-error', st === 'error');
+  els.statusWave.classList.toggle('hidden', isConnected || st === 'error');
+  els.statusConnectedDot.classList.toggle('hidden', !isConnected);
+  els.logoutBtn.classList.toggle('hidden', !isConnected);
+
+  if (isConnected) {
+    const phone = data.user?.phone ? ` (+${data.user.phone})` : '';
+    els.statusText.textContent = `متصل${phone}`;
+    els.pairCard.classList.add('hidden');
+    els.pairCodePanel.classList.add('hidden');
+    clearPairError();
+  } else {
+    els.statusText.textContent =
+      st === 'qr' ? 'امسح رمز QR' :
+      st === 'pairing' ? 'أدخل رمز الاقتران' :
+      st === 'connecting' ? 'جاري الاتصال...' : 'مش متصل بواتساب';
+    els.pairCard.classList.remove('hidden');
+
+    if (data.qrCodeDataUrl) {
+      els.qrImage.src = data.qrCodeDataUrl;
+      els.qrImage.classList.remove('hidden');
+      els.qrLoadingWave.classList.add('hidden');
+    } else {
+      els.qrImage.classList.add('hidden');
+      els.qrLoadingWave.classList.remove('hidden');
+    }
+
+    if (data.pairingCode) {
+      els.pairCodeValue.textContent = data.pairingCode;
+      els.pairCodePanel.classList.remove('hidden');
+    } else {
+      els.pairCodePanel.classList.add('hidden');
+    }
+  }
+}
+
+async function pollStatus() {
+  if (!state.authenticated) return;
+  try {
+    const res = await fetch('/api/status', { cache: 'no-store' });
+    if (res.status === 401) {
+      showPinLock();
+      return;
+    }
+    if (!res.ok) return;
+    renderConnectionStatus(await res.json());
+  } catch {
+    state.waStatus = 'offline';
+    els.statusBadge.classList.remove('is-ready');
+    els.statusBadge.classList.add('is-error');
+    els.statusWave.classList.add('hidden');
+    els.statusConnectedDot.classList.add('hidden');
+    els.statusText.textContent = 'الخادم غير متصل';
   }
 }
 
 els.pairForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearPairError();
+
   const phoneNumber = els.pairPhoneInput.value.trim();
+  const countryCode = els.pairCountrySelect.value;
   if (!phoneNumber) return;
 
   els.pairBtn.disabled = true;
-  els.pairBtn.textContent = '...';
-  els.connectionErrorBox.classList.add('hidden');
+  els.pairIdleText.classList.add('hidden');
+  els.pairWave.classList.remove('hidden');
 
   try {
     const res = await fetch('/api/pair', {
       method: 'POST',
-      headers: sessionHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        phoneNumber,
-        countryCode: els.pairCountrySelect.value
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber, countryCode })
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'تعذر طلب رمز الاقتران.');
+    if (res.status === 401) {
+      showPinLock();
+      return;
     }
-    if (data.sessionId) {
-      sessionId = data.sessionId;
-      localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || 'تعذر طلب كود الاقتران.');
     }
-    els.pairingCodeValue.textContent = data.pairingCode;
-    els.pairingCodeBox.classList.remove('hidden');
-    await fetchStatus();
+    els.pairCodeValue.textContent = data.pairingCode;
+    els.pairCodePanel.classList.remove('hidden');
+    await pollStatus();
   } catch (err) {
-    els.connectionErrorBox.textContent = err.message;
-    els.connectionErrorBox.classList.remove('hidden');
+    if (err instanceof TypeError) {
+      showPairError('الخادم مش شغال. شغّل start.bat أو npm start');
+    } else {
+      showPairError(err.message || 'تعذر طلب كود الاقتران.');
+    }
   } finally {
     els.pairBtn.disabled = false;
-    els.pairBtn.textContent = 'طلب';
+    els.pairIdleText.classList.remove('hidden');
+    els.pairWave.classList.add('hidden');
   }
 });
 
 els.reconnectBtn.addEventListener('click', async () => {
   els.reconnectBtn.disabled = true;
   try {
-    await fetch('/api/reconnect', { method: 'POST', headers: sessionHeaders() });
-    await fetchStatus();
+    const res = await fetch('/api/reconnect', { method: 'POST' });
+    if (res.status === 401) {
+      showPinLock();
+      return;
+    }
+    await pollStatus();
   } finally {
     els.reconnectBtn.disabled = false;
   }
@@ -266,197 +396,527 @@ els.reconnectBtn.addEventListener('click', async () => {
 
 els.logoutBtn.addEventListener('click', async () => {
   els.logoutBtn.disabled = true;
-  els.logoutBtn.textContent = 'جاري الخروج...';
   try {
-    await fetch('/api/logout', { method: 'POST', headers: sessionHeaders() });
-    await fetchStatus();
+    const res = await fetch('/api/logout', { method: 'POST' });
+    if (res.status === 401) {
+      showPinLock();
+      return;
+    }
+    await pollStatus();
   } finally {
     els.logoutBtn.disabled = false;
-    els.logoutBtn.textContent = 'تسجيل الخروج';
   }
 });
 
-function loadVideoFile(file) {
+// PIN login handler
+els.pinForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pin = els.pinInput.value.trim();
+  if (!pin) return;
+
+  els.pinSubmitBtn.disabled = true;
+  els.pinErrorBanner.classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'رمز الدخول غير صحيح.');
+    }
+    hidePinLock();
+    await Promise.all([pollStatus(), loadContacts()]);
+  } catch (err) {
+    showPinLock(err.message || 'رمز الدخول غير صحيح.');
+  } finally {
+    els.pinSubmitBtn.disabled = false;
+  }
+});
+
+// Single <video> synchronized preview
+function updatePlayPauseIcons() {
+  const paused = els.previewVideo.paused;
+  els.playIcon.classList.toggle('hidden', !paused);
+  els.pauseIcon.classList.toggle('hidden', paused);
+}
+
+async function playFromTrimStart() {
+  const video = els.previewVideo;
+  if (!state.selectedFile || !Number.isFinite(state.videoDuration) || state.videoDuration <= 0) {
+    return;
+  }
+
+  video.muted = !state.soundEnabled;
+  video.currentTime = state.trimStart;
+
+  try {
+    await video.play();
+    els.autoplayPrompt.classList.add('hidden');
+    updatePlayPauseIcons();
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    video.pause();
+    video.currentTime = state.trimStart;
+    els.autoplayPrompt.classList.remove('hidden');
+    updatePlayPauseIcons();
+  }
+}
+
+function syncPlaybackLoop() {
+  const video = els.previewVideo;
+  if (state.selectedFile && state.videoDuration > 0 && els.resultWrap.classList.contains('hidden')) {
+    if (!video.paused && video.currentTime >= state.trimEnd - 0.03) {
+      video.currentTime = state.trimStart;
+    }
+
+    const clamped = Math.min(Math.max(video.currentTime, state.trimStart), state.trimEnd);
+    const pct = (clamped / state.videoDuration) * 100;
+    els.trimPlayhead.style.left = `${pct}%`;
+    els.currentTimeLabel.textContent = formatTimecode(clamped);
+  }
+  state.rafId = window.requestAnimationFrame(syncPlaybackLoop);
+}
+
+function updateTrimUI() {
+  const dur = state.videoDuration;
+  if (dur <= 0) return;
+
+  const startPct = (state.trimStart / dur) * 100;
+  const endPct = (state.trimEnd / dur) * 100;
+  const clipDur = Math.max(0, state.trimEnd - state.trimStart);
+
+  els.startHandle.style.left = `${startPct}%`;
+  els.endHandle.style.left = `${endPct}%`;
+  els.trimSelection.style.left = `${startPct}%`;
+  els.trimSelection.style.width = `${Math.max(0, endPct - startPct)}%`;
+
+  els.startHandle.setAttribute('aria-valuemax', dur.toFixed(1));
+  els.startHandle.setAttribute('aria-valuenow', state.trimStart.toFixed(1));
+  els.endHandle.setAttribute('aria-valuemax', dur.toFixed(1));
+  els.endHandle.setAttribute('aria-valuenow', state.trimEnd.toFixed(1));
+
+  els.trimStartReadout.textContent = formatTimecode(state.trimStart);
+  els.trimEndReadout.textContent = formatTimecode(state.trimEnd);
+  els.trimDurationReadout.textContent = `${clipDur.toFixed(1)}s`;
+  els.clipRangeLabel.textContent = formatTimecode(state.trimEnd);
+  els.stageMeta.textContent = `512×512 • ${clipDur.toFixed(1)}s`;
+}
+
+function setTrimFromPointer(clientX, which) {
+  const rect = els.trimTrack.getBoundingClientRect();
+  if (rect.width <= 0 || state.videoDuration <= 0) return;
+
+  const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  const targetSec = Number((ratio * state.videoDuration).toFixed(2));
+  const minSpan = Math.min(MIN_DURATION_SEC, state.videoDuration);
+
+  if (which === 'start') {
+    let nextStart = Math.min(targetSec, state.videoDuration - minSpan);
+    nextStart = Math.max(0, nextStart);
+    let nextEnd = state.trimEnd;
+
+    if (nextEnd - nextStart < minSpan) {
+      nextEnd = Math.min(state.videoDuration, nextStart + minSpan);
+    }
+    if (nextEnd - nextStart > MAX_DURATION_SEC) {
+      nextEnd = nextStart + MAX_DURATION_SEC;
+    }
+
+    state.trimStart = Number(nextStart.toFixed(2));
+    state.trimEnd = Number(nextEnd.toFixed(2));
+  } else {
+    let nextEnd = Math.max(targetSec, minSpan);
+    nextEnd = Math.min(state.videoDuration, nextEnd);
+    let nextStart = state.trimStart;
+
+    if (nextEnd - nextStart < minSpan) {
+      nextStart = Math.max(0, nextEnd - minSpan);
+    }
+    if (nextEnd - nextStart > MAX_DURATION_SEC) {
+      nextStart = nextEnd - MAX_DURATION_SEC;
+    }
+
+    state.trimStart = Number(nextStart.toFixed(2));
+    state.trimEnd = Number(nextEnd.toFixed(2));
+  }
+
+  updateTrimUI();
+  els.previewVideo.muted = !state.soundEnabled;
+  els.previewVideo.currentTime = state.trimStart;
+  if (els.previewVideo.paused) {
+    playFromTrimStart();
+  }
+}
+
+function bindHandle(handleEl, which) {
+  handleEl.addEventListener('pointerdown', (e) => {
+    if (!state.selectedFile || state.videoDuration <= 0) return;
+    e.preventDefault();
+    state.activeHandle = which;
+    handleEl.classList.add('is-active');
+    handleEl.setPointerCapture(e.pointerId);
+    setTrimFromPointer(e.clientX, which);
+  });
+
+  handleEl.addEventListener('pointermove', (e) => {
+    if (state.activeHandle !== which) return;
+    e.preventDefault();
+    setTrimFromPointer(e.clientX, which);
+  });
+
+  const endDrag = (e) => {
+    if (state.activeHandle !== which) return;
+    state.activeHandle = null;
+    handleEl.classList.remove('is-active');
+    if (handleEl.hasPointerCapture(e.pointerId)) {
+      handleEl.releasePointerCapture(e.pointerId);
+    }
+    playFromTrimStart();
+  };
+
+  handleEl.addEventListener('pointerup', endDrag);
+  handleEl.addEventListener('pointercancel', endDrag);
+}
+
+bindHandle(els.startHandle, 'start');
+bindHandle(els.endHandle, 'end');
+
+function showLivePreviewStage() {
+  els.resultWrap.classList.add('hidden');
+  els.livePreviewWrap.classList.remove('hidden');
+  els.stageTitleText.textContent = 'معاينة الملصق';
+  if (state.selectedFile) {
+    playFromTrimStart();
+  }
+}
+
+function handleVideoSelection(file) {
   clearError();
   if (!file) return;
 
   const lower = (file.name || '').toLowerCase();
-  const validExt = ALLOWED_VIDEO_EXTS.some((ext) => lower.endsWith(ext));
-  const validMime = ['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type);
-
+  const validExt = lower.endsWith('.mp4') || lower.endsWith('.mov') || lower.endsWith('.webm');
+  const validMime = file.type.startsWith('video/');
   if (!validExt && !validMime) {
-    showError('صيغة الفيديو غير مدعومة. الصيغ المسموحة هي MP4 و MOV و WebM.');
+    showError('صيغة الفيديو غير مدعومة. اختار MP4 أو MOV أو WebM.');
     return;
   }
 
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    showError('حجم الفيديو يتجاوز الحد الأقصى المسموح به (30 ميجابايت).');
+  if (file.size > MAX_FILE_BYTES) {
+    showError('حجم الفيديو يتجاوز 30 ميجابايت.');
     return;
   }
 
-  selectedVideo = file;
-  if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
-  currentVideoUrl = URL.createObjectURL(file);
+  if (state.videoObjectUrl) {
+    URL.revokeObjectURL(state.videoObjectUrl);
+  }
 
-  els.videoPreview.src = currentVideoUrl;
-  els.videoFileName.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
-  els.startTimeInput.value = '0';
-  els.startTimeReadout.textContent = '0.0s';
+  state.selectedFile = file;
+  state.videoObjectUrl = URL.createObjectURL(file);
 
-  els.dropZone.classList.add('hidden');
-  els.videoEditor.classList.remove('hidden');
+  els.fileName.textContent = file.name;
+  els.fileSize.textContent = formatBytes(file.size);
+  els.filePill.classList.remove('hidden');
+  els.changeVideoBtn.classList.remove('hidden');
+
+  els.emptyStage.classList.add('hidden');
+  els.resultWrap.classList.add('hidden');
+  els.livePreviewWrap.classList.remove('hidden');
+  els.previewVideo.classList.remove('hidden');
+  els.playbackBar.classList.remove('hidden');
+  els.autoplayPrompt.classList.add('hidden');
+  els.stageTitleText.textContent = 'معاينة الملصق';
+
+  const video = els.previewVideo;
+  video.pause();
+  video.muted = !state.soundEnabled;
+  video.src = state.videoObjectUrl;
+  video.load();
 }
 
-els.dropZone.addEventListener('click', () => els.videoInput.click());
-els.dropZone.addEventListener('keydown', (e) => {
+els.previewVideo.addEventListener('loadedmetadata', () => {
+  const duration = els.previewVideo.duration;
+  if (!Number.isFinite(duration) || duration <= 0) {
+    showError('تعذر قراءة مدة الفيديو. جرّب ملف آخر.');
+    return;
+  }
+
+  state.videoDuration = duration;
+  state.trimStart = 0;
+  state.trimEnd = Number(Math.min(duration, MAX_DURATION_SEC).toFixed(2));
+
+  els.trimBlock.classList.remove('is-disabled');
+  updateTrimUI();
+  updateSendButtonState();
+  playFromTrimStart();
+});
+
+els.previewVideo.addEventListener('click', () => {
+  if (!state.selectedFile) return;
+  if (els.previewVideo.paused) {
+    playFromTrimStart();
+  } else {
+    els.previewVideo.pause();
+    updatePlayPauseIcons();
+  }
+});
+
+els.previewVideo.addEventListener('play', updatePlayPauseIcons);
+els.previewVideo.addEventListener('pause', updatePlayPauseIcons);
+
+els.playPauseBtn.addEventListener('click', () => {
+  if (!state.selectedFile) return;
+  if (els.previewVideo.paused) {
+    playFromTrimStart();
+  } else {
+    els.previewVideo.pause();
+    updatePlayPauseIcons();
+  }
+});
+
+els.unblockAudioBtn.addEventListener('click', () => {
+  els.autoplayPrompt.classList.add('hidden');
+  playFromTrimStart();
+});
+
+els.dropzone.addEventListener('click', () => els.videoInput.click());
+els.changeVideoBtn.addEventListener('click', () => els.videoInput.click());
+
+els.dropzone.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     els.videoInput.click();
   }
 });
-els.changeVideoBtn.addEventListener('click', () => els.videoInput.click());
 
 els.videoInput.addEventListener('change', (e) => {
   const file = e.target.files?.[0];
-  if (file) loadVideoFile(file);
+  if (file) handleVideoSelection(file);
   els.videoInput.value = '';
 });
 
-els.dropZone.addEventListener('dragover', (e) => {
+els.dropzone.addEventListener('dragover', (e) => {
   e.preventDefault();
-  els.dropZone.classList.add('drag-over');
+  els.dropzone.classList.add('is-dragover');
 });
-els.dropZone.addEventListener('dragleave', () => {
-  els.dropZone.classList.remove('drag-over');
+
+els.dropzone.addEventListener('dragleave', (e) => {
+  if (!els.dropzone.contains(e.relatedTarget)) {
+    els.dropzone.classList.remove('is-dragover');
+  }
 });
-els.dropZone.addEventListener('drop', (e) => {
+
+els.dropzone.addEventListener('drop', (e) => {
   e.preventDefault();
-  els.dropZone.classList.remove('drag-over');
+  els.dropzone.classList.remove('is-dragover');
   const file = e.dataTransfer?.files?.[0];
-  if (file) loadVideoFile(file);
+  if (file) handleVideoSelection(file);
 });
 
-els.videoPreview.addEventListener('loadedmetadata', () => {
-  if (Number.isFinite(els.videoPreview.duration)) {
-    els.startTimeInput.max = els.videoPreview.duration.toFixed(1);
+els.soundToggle.addEventListener('click', () => {
+  state.soundEnabled = !state.soundEnabled;
+  els.soundToggle.setAttribute('aria-pressed', String(state.soundEnabled));
+  els.soundOnIcon.classList.toggle('hidden', !state.soundEnabled);
+  els.soundOffIcon.classList.toggle('hidden', state.soundEnabled);
+  const titleEl = els.soundToggle.querySelector('.sound-toggle-title');
+  if (titleEl) {
+    titleEl.textContent = state.soundEnabled ? 'الصوت مفعّل' : 'بدون صوت';
+  }
+  els.soundToggleSub.textContent = state.soundEnabled
+    ? 'إرسال ملصق واتساب متحرك بالصوت'
+    : 'إرسال ملصق متحرك بدون صوت';
+
+  if (state.selectedFile) {
+    els.previewVideo.muted = !state.soundEnabled;
   }
 });
 
-els.videoPreview.addEventListener('seeked', () => {
-  if (programmaticSeek) {
-    programmaticSeek = false;
-    return;
+function resolveRecipientSelection() {
+  const val = els.recipientSelect.value;
+  if (val === 'self') {
+    return { toSelf: true, phoneNumber: '', countryCode: '', label: 'رسائل لنفسي', shouldSave: false };
   }
-  const t = Number(els.videoPreview.currentTime || 0).toFixed(1);
-  els.startTimeInput.value = t;
-  els.startTimeReadout.textContent = `${t}s`;
-});
-
-els.startTimeInput.addEventListener('input', () => {
-  const parsed = Number.parseFloat(els.startTimeInput.value);
-  const val = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-  els.startTimeReadout.textContent = `${val.toFixed(1)}s`;
-  if (Number.isFinite(els.videoPreview.duration)) {
-    programmaticSeek = true;
-    els.videoPreview.currentTime = Math.min(val, els.videoPreview.duration);
-  }
-});
-
-els.durationSlider.addEventListener('input', () => {
-  const val = Number.parseFloat(els.durationSlider.value || '3');
-  els.durationReadout.textContent = `${val.toFixed(1)}s`;
-});
-
-els.sendStickerBtn.addEventListener('click', async () => {
-  clearError();
-  els.resultSection.classList.add('hidden');
-
-  if (!waConnected) {
-    showError('اربط حسابك على واتساب أولاً من المربع الجانبي (QR أو رمز الاقتران).');
-    return;
+  if (val.startsWith('contact:')) {
+    const id = val.slice('contact:'.length);
+    const contact = state.contacts.find((c) => c.id === id);
+    if (!contact) {
+      throw new Error('جهة الاتصال المختارة غير موجودة.');
+    }
+    return {
+      toSelf: false,
+      phoneNumber: contact.phone,
+      countryCode: contact.countryCode,
+      label: contact.name,
+      shouldSave: false
+    };
   }
 
   const phoneNumber = els.recipientPhoneInput.value.trim();
-  if (!sendToSelf && !phoneNumber) {
-    showError('يرجى إدخال رقم الواتساب المستلم أو اختيار "إرسال لنفسي".');
-    els.recipientPhoneInput.focus();
+  const countryCode = els.recipientCountrySelect.value;
+  if (!phoneNumber) {
+    throw new Error('يرجى إدخال رقم الواتساب المستلم.');
+  }
+  const shouldSave = els.saveContactCheck.checked;
+  const saveName = els.contactNameInput.value.trim();
+  if (shouldSave && !saveName) {
+    throw new Error('يرجى إدخال اسم لحفظ جهة الاتصال.');
+  }
+  return {
+    toSelf: false,
+    phoneNumber,
+    countryCode,
+    label: saveName || `+${countryCode}${phoneNumber.replace(/^0+/, '')}`,
+    shouldSave,
+    saveName
+  };
+}
+
+async function sendSticker({ videoFile, startTime, duration, includeAudio, toSelf, phoneNumber, countryCode }) {
+  const fd = new FormData();
+  fd.append('video', videoFile);
+  fd.append('startTime', String(startTime));
+  fd.append('duration', String(duration));
+  fd.append('includeAudio', String(includeAudio));
+  fd.append('toSelf', String(toSelf));
+  if (!toSelf) {
+    fd.append('phoneNumber', phoneNumber);
+    fd.append('countryCode', countryCode);
+  }
+
+  let res;
+  try {
+    res = await fetch('/api/send-sticker', {
+      method: 'POST',
+      body: fd
+    });
+  } catch {
+    throw new Error('NETWORK_ERROR');
+  }
+
+  if (res.status === 401) throw new Error('PIN_REQUIRED');
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 409) throw new Error('NOT_CONNECTED');
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'فشل الإرسال');
+
+  return data;
+}
+
+els.sendBtn.addEventListener('click', async () => {
+  clearError();
+  if (!state.selectedFile || state.isSending) return;
+
+  let recipient;
+  try {
+    recipient = resolveRecipientSelection();
+  } catch (err) {
+    showError(err.message);
     return;
   }
 
-  const formData = new FormData();
-  formData.append('toSelf', String(sendToSelf));
-  formData.append('phoneNumber', phoneNumber);
-  formData.append('countryCode', els.recipientCountrySelect.value);
+  els.previewVideo.pause();
+  updatePlayPauseIcons();
+  setSendingUI(true);
 
-  if (activeMode === 'video') {
-    if (!selectedVideo) {
-      showError('يرجى اختيار ملف فيديو أولاً.');
-      return;
-    }
-    formData.append('video', selectedVideo);
-    formData.append('startTime', els.startTimeInput.value || '0');
-    formData.append('duration', els.durationSlider.value || '3');
-    formData.append('includeAudio', String(els.includeAudioToggle.checked));
-  } else {
-    const imgFile = els.imageFileInput.files?.[0];
-    const audFile = els.audioFileInput.files?.[0];
-    if (!imgFile || !audFile) {
-      showError('يرجى اختيار ملف الصورة وملف الصوت معاً.');
-      return;
-    }
-    if (imgFile.size > MAX_FILE_SIZE_BYTES || audFile.size > MAX_FILE_SIZE_BYTES) {
-      showError('حجم الملف يتجاوز 30 ميجابايت.');
-      return;
-    }
-    formData.append('image', imgFile);
-    formData.append('audio', audFile);
-  }
-
-  els.sendStickerBtn.disabled = true;
-  els.submitSpinner.classList.remove('hidden');
-  els.submitBtnText.textContent = 'جاري التحويل والإرسال...';
+  const startTime = Number(state.trimStart.toFixed(3));
+  const duration = Number(Math.max(MIN_DURATION_SEC, state.trimEnd - state.trimStart).toFixed(3));
 
   try {
-    const res = await fetch('/api/send-sticker', {
-      method: 'POST',
-      headers: sessionHeaders(),
-      body: formData
+    const data = await sendSticker({
+      videoFile: state.selectedFile,
+      startTime,
+      duration,
+      includeAudio: state.soundEnabled,
+      toSelf: recipient.toSelf,
+      phoneNumber: recipient.phoneNumber,
+      countryCode: recipient.countryCode
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'تعذر تحويل أو إرسال الملصق.');
+
+    if (recipient.shouldSave) {
+      const saveRes = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: recipient.saveName,
+          countryCode: recipient.countryCode,
+          phone: recipient.phoneNumber
+        })
+      });
+      if (saveRes.ok) {
+        const saved = await saveRes.json();
+        if (saved.contact) {
+          state.contacts = [
+            ...state.contacts.filter((c) => c.id !== saved.contact.id),
+            saved.contact
+          ];
+          const newVal = `contact:${saved.contact.id}`;
+          localStorage.setItem(LAST_RECIPIENT_KEY, newVal);
+          renderRecipientsDropdown(newVal);
+          els.saveContactCheck.checked = false;
+          els.contactNameInput.value = '';
+          els.contactNameInput.classList.add('hidden');
+        }
+      }
     }
 
-    els.resultPhone.textContent = data.phone ? `+${data.phone}` : 'مراسلة نفسك';
-    els.resultWebpPreview.src = data.previewDataUrl;
-    els.resultTypeChip.textContent = data.isSoundSticker ? 'ملصق صوتي (Sound Sticker)' : 'ملصق متحرك';
+    els.livePreviewWrap.classList.add('hidden');
+    els.resultWrap.classList.remove('hidden');
+    els.stageTitleText.textContent = 'الملصق اتبعت';
+    els.resultRecipientLabel.textContent = recipient.label;
+    els.successBannerText.textContent = `الملصق اتبعت على واتساب إلى «${recipient.label}»`;
 
-    if (data.hasAudio && data.audioDataUrl) {
-      els.resultAudioPreview.src = data.audioDataUrl;
-      els.resultAudioWrap.classList.remove('hidden');
-    } else {
-      els.resultAudioPreview.removeAttribute('src');
-      els.resultAudioWrap.classList.add('hidden');
+    const bubble = els.resultWrap.querySelector('.wa-sticker-bubble');
+    if (bubble) {
+      bubble.style.animation = 'none';
+      void bubble.offsetWidth;
+      bubble.style.animation = '';
     }
 
-    const parts = [`حجم الملصق: ${data.sizeKB} KB`, `المدة: ${data.duration}s`];
-    if (data.hasAudio) {
-      parts.push(`حجم الصوت (Opus): ${data.audioSizeKB} KB`);
-    } else if (activeMode === 'video' && els.includeAudioToggle.checked && !data.sourceHasAudio) {
-      parts.push('الفيديو بدون صوت، تم إرساله كملصق متحرك');
+    if (data.previewDataUrl) {
+      els.resultStickerImg.src = data.previewDataUrl;
     }
-    els.resultMetaText.textContent = parts.join(' • ');
-
-    els.resultSection.classList.remove('hidden');
-    els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    els.resultSoundBadge.classList.toggle('hidden', !data.isSoundSticker);
+    els.resultWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
-    showError(err.message);
+    if (err.message === 'PIN_REQUIRED') {
+      showPinLock();
+    } else if (err.message === 'NOT_CONNECTED') {
+      showError('مش متصل بواتساب');
+      els.pairCard.classList.remove('hidden');
+      els.pairCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (err.message === 'NETWORK_ERROR') {
+      showError('الخادم مش شغال. شغّل start.bat أو npm start');
+    } else {
+      showError(err.message || 'فشل الإرسال');
+    }
   } finally {
-    els.sendStickerBtn.disabled = false;
-    els.submitSpinner.classList.add('hidden');
-    els.submitBtnText.textContent = 'تحويل وإرسال على واتساب';
+    setSendingUI(false);
   }
 });
 
-fetchStatus();
-setInterval(fetchStatus, 2500);
+els.backToEditBtn.addEventListener('click', showLivePreviewStage);
+els.sendAnotherBtn.addEventListener('click', showLivePreviewStage);
+
+async function boot() {
+  try {
+    const authRes = await fetch('/api/auth/status', { cache: 'no-store' });
+    if (authRes.ok) {
+      const auth = await authRes.json();
+      if (auth.pinRequired && !auth.authenticated) {
+        showPinLock();
+      } else {
+        hidePinLock();
+        await Promise.all([pollStatus(), loadContacts()]);
+      }
+    }
+  } catch {
+    await pollStatus();
+  }
+
+  state.statusTimer = setInterval(pollStatus, 5000);
+  state.rafId = window.requestAnimationFrame(syncPlaybackLoop);
+}
+
+boot();

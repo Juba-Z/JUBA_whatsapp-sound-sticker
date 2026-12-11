@@ -3,107 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استوديو ملصقات واتساب الصوتية</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>JUBA — استوديو ملصقات واتساب الصوتية</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090B'/%3E%3Ctext x='14' y='44' font-family='sans-serif' font-weight='700' font-size='32' fill='%23F4F6F8'%3EJ%3C/text%3E%3Ccircle cx='46' cy='40' r='6' fill='%23C6FF3D'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 10v4" />
-            <path d="M9 7v10" />
-            <path d="M13 5v14" />
-            <path d="M17 8v8" />
-            <path d="M21 11v2" />
-          </svg>
-        </div>
-        <div>
-          <h1>استوديو ملصقات واتساب الصوتية</h1>
-          <p class="subtitle">حوّل أي فيديو إلى ملصق واتساب متحرك بصوت حقيقي وأرسله فوراً لأي شات</p>
-        </div>
+  <!-- LAN PIN Lock Screen (only shown when server requires ACCESS_PIN) -->
+  <div id="pinOverlay" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="pin-modal">
+      <div class="wordmark" style="justify-content: center;">
+        <span>JUBA</span><span class="wordmark-dot">.</span>
+      </div>
+      <h2 id="pinTitle" style="margin: 0; font-size: 1.08rem;">أدخل رمز الدخول (PIN)</h2>
+      <p>التطبيق يعمل على الشبكة المحلية ومحمي برمز دخول.</p>
+      <form id="pinForm" class="pin-form">
+        <input
+          id="pinInput"
+          type="password"
+          inputmode="numeric"
+          dir="ltr"
+          class="field-input mono"
+          style="text-align: center; letter-spacing: 0.2em;"
+          placeholder="••••"
+          autocomplete="current-password"
+          required
+        />
+        <button id="pinSubmitBtn" type="submit" class="btn btn-hero">دخول</button>
+      </form>
+      <div id="pinErrorBanner" class="status-banner hidden" role="alert">
+        <span id="pinErrorText"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="studio-header">
+      <div class="wordmark" aria-label="JUBA">
+        <span>JUBA</span><span class="wordmark-dot">.</span>
       </div>
 
-      <div class="status-group">
-        <div id="statusBadge" class="status-badge status-connecting">
-          <span class="status-dot"></span>
-          <span id="statusText">جاري الاتصال بواتساب...</span>
+      <div class="header-actions">
+        <div id="statusBadge" class="studio-badge" role="status" aria-live="polite">
+          <span id="statusWave" class="wave wave-sm" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </span>
+          <span id="statusConnectedDot" class="ready-dot hidden" aria-hidden="true"></span>
+          <span id="statusText">جاري فحص الاتصال...</span>
         </div>
-        <button id="logoutBtn" type="button" class="btn btn-secondary hidden">
-          تسجيل الخروج
-        </button>
+        <button id="logoutBtn" type="button" class="btn btn-ghost hidden">تسجيل الخروج</button>
       </div>
     </header>
 
-    <div class="steps-strip" aria-label="خطوات الاستخدام">
-      <div class="step-pill">
-        <span class="step-num">١</span>
-        <span>اربط حسابك بالـ QR أو رقم الهاتف</span>
+    <!-- WhatsApp Pairing Card (hidden completely once connected) -->
+    <section id="pairCard" class="pair-card hidden" aria-label="ربط حساب واتساب">
+      <div class="pair-card-head">
+        <h2 class="pair-card-title">
+          <span class="step-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </span>
+          اربط حسابك على واتساب (مرة واحدة فقط)
+        </h2>
+        <button id="reconnectBtn" type="button" class="btn btn-ghost">تحديث</button>
       </div>
-      <div class="step-pill">
-        <span class="step-num">٢</span>
-        <span>ارفع الفيديو وقص المقطع حتى 10 ثوانٍ</span>
+
+      <div class="pair-tabs" role="tablist">
+        <button id="tabQr" type="button" class="pair-tab is-active" role="tab" aria-selected="true">
+          مسح رمز QR
+        </button>
+        <button id="tabPhone" type="button" class="pair-tab" role="tab" aria-selected="false">
+          رمز الاقتران بالرقم
+        </button>
       </div>
-      <div class="step-pill">
-        <span class="step-num">٣</span>
-        <span>اكتب رقم المستلم واضغط إرسال فوراً</span>
-      </div>
-    </div>
 
-    <main class="main-grid">
-      <!-- Step 1: User's Own WhatsApp Connection -->
-      <section class="card" aria-labelledby="connTitle">
-        <div class="card-header">
-          <h2 id="connTitle">ربط حساب واتساب</h2>
-          <button id="reconnectBtn" type="button" class="btn btn-ghost">تحديث</button>
-        </div>
-
-        <div id="connectionErrorBox" class="notice-box hidden" role="alert"></div>
-
-        <!-- Connected View -->
-        <div id="connectedView" class="hidden">
-          <div class="account-pill">
-            <div class="avatar-circle" aria-hidden="true">WA</div>
-            <div class="account-meta">
-              <strong id="connectedName">حساب واتساب</strong>
-              <span id="connectedPhone" dir="ltr"></span>
-            </div>
+      <!-- Default: QR Code Panel -->
+      <div id="qrPanel" class="qr-panel">
+        <div class="qr-box">
+          <div id="qrLoadingWave" class="wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
           </div>
-          <p class="hint-text">
-            حسابك جاهز الآن! يمكنك إرسال الملصقات الصوتية لنفسك أو لأي رقم واتساب آخر.
+          <img id="qrImage" class="hidden" alt="رمز QR لربط واتساب" />
+        </div>
+        <p class="pair-instructions">
+          افتح واتساب ← الأجهزة المرتبطة ← ربط جهاز ← امسح رمز QR.
+        </p>
+      </div>
+
+      <!-- Secondary: Phone Pairing Code Panel -->
+      <div id="phonePanel" class="hidden">
+        <form id="pairForm" class="pair-form">
+          <select id="pairCountrySelect" class="field-select" aria-label="كود الدولة">
+            <option value="20" selected>مصر (+20)</option>
+            <option value="966">السعودية (+966)</option>
+            <option value="971">الإمارات (+971)</option>
+            <option value="965">الكويت (+965)</option>
+            <option value="974">قطر (+974)</option>
+            <option value="962">الأردن (+962)</option>
+            <option value="212">المغرب (+212)</option>
+            <option value="">دولي</option>
+          </select>
+
+          <input
+            id="pairPhoneInput"
+            type="tel"
+            dir="ltr"
+            class="field-input mono"
+            placeholder="1012345678"
+            autocomplete="tel"
+            required
+          />
+
+          <button id="pairBtn" type="submit" class="btn btn-hero-sm">
+            <span id="pairIdleText">اربط</span>
+            <span id="pairWave" class="wave wave-sm hidden" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </span>
+          </button>
+        </form>
+
+        <div id="pairCodePanel" class="pair-code-panel hidden">
+          <div id="pairCodeValue" class="pair-code-value mono" dir="ltr">---- ----</div>
+          <p class="pair-instructions">
+            واتساب ← الإعدادات ← الأجهزة المرتبطة ← الربط برقم الهاتف ← اكتب الكود.
           </p>
         </div>
+      </div>
 
-        <!-- Auth View (QR / Pairing Code) -->
-        <div id="authView">
-          <div class="tabs" role="tablist">
-            <button id="tabQr" type="button" class="tab active" role="tab" aria-selected="true">
-              مسح رمز QR
-            </button>
-            <button id="tabPair" type="button" class="tab" role="tab" aria-selected="false">
-              رمز الاقتران
-            </button>
+      <div id="pairErrorBanner" class="status-banner hidden" role="alert">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" />
+        </svg>
+        <span id="pairErrorText"></span>
+      </div>
+    </section>
+
+    <main class="studio-grid">
+      <!-- Form Column: 45% on Right (Desktop), Bottom (Mobile) -->
+      <section class="form-column" aria-label="خطوات صناعة الملصق">
+        <!-- Step 01: Upload -->
+        <article class="step-card" data-step="1">
+          <span class="step-watermark mono" aria-hidden="true">01</span>
+          <div class="step-head">
+            <h2 class="step-title">
+              <span class="step-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+              </span>
+              اختار الفيديو
+            </h2>
+            <button id="changeVideoBtn" type="button" class="btn btn-ghost hidden">تغيير</button>
           </div>
 
-          <div id="panelQr">
-            <div class="qr-stage">
-              <div id="qrPlaceholder" class="qr-placeholder">
-                <div class="spinner"></div>
-                <span>جاري تجهيز رمز QR...</span>
-              </div>
-              <img id="qrImage" class="qr-image hidden" alt="رمز QR لربط واتساب" />
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="اسحب فيديو أو اضغط للاختيار">
+            <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.webm" hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="m10 8 6 4-6 4V8Z" />
+              </svg>
             </div>
-            <p class="hint-text">
-              افتح واتساب &larr; الأجهزة المرتبطة &larr; ربط جهاز &larr; وامسح الرمز.
-            </p>
+            <p class="dropzone-title">اسحب الفيديو هنا أو اضغط للاختيار</p>
+            <p class="dropzone-sub">MP4 • MOV • WebM — بحد أقصى 30 ميجا</p>
           </div>
 
-          <div id="panelPair" class="hidden">
-            <form id="pairForm" class="pair-form">
-              <label for="pairPhoneInput" class="field-label">رقم هاتفك على واتساب</label>
-              <div class="phone-row" style="grid-template-columns: 1fr;">
-                <select id="pairCountrySelect" aria-label="رمز الدولة للاقتران">
+          <div id="filePill" class="file-pill hidden">
+            <span id="fileName" class="file-pill-name"></span>
+            <span id="fileSize" class="mono"></span>
+          </div>
+        </article>
+
+        <!-- Step 02: Trim -->
+        <article class="step-card" data-step="2">
+          <span class="step-watermark mono" aria-hidden="true">02</span>
+          <div class="step-head">
+            <h2 class="step-title">
+              <span class="step-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="6" cy="6" r="3" />
+                  <path d="M8.12 8.12 12 12" />
+                  <path d="M20 4 8.12 15.88" />
+                  <circle cx="6" cy="18" r="3" />
+                  <path d="M14.8 14.8 20 20" />
+                </svg>
+              </span>
+              قص المقطع
+            </h2>
+            <span class="mono" style="font-size: 0.74rem; color: var(--text-muted);">MAX 10.0s</span>
+          </div>
+
+          <div id="trimBlock" class="trim-block is-disabled">
+            <div class="trim-readouts">
+              <div class="trim-stat">
+                <span class="trim-stat-label">البداية</span>
+                <span id="trimStartReadout" class="trim-stat-val mono" dir="ltr">00:00.0</span>
+              </div>
+              <div class="trim-stat">
+                <span class="trim-stat-label">المدة</span>
+                <span id="trimDurationReadout" class="trim-stat-val is-accent mono" dir="ltr">00.0s</span>
+              </div>
+              <div class="trim-stat">
+                <span class="trim-stat-label">النهاية</span>
+                <span id="trimEndReadout" class="trim-stat-val mono" dir="ltr">00:00.0</span>
+              </div>
+            </div>
+
+            <div id="trimTrack" class="trim-track-wrap" aria-label="شريط قص الفيديو">
+              <div class="trim-rail">
+                <div id="trimSelection" class="trim-selection"></div>
+                <div id="trimPlayhead" class="trim-playhead"></div>
+                <button
+                  id="startHandle"
+                  type="button"
+                  class="trim-handle is-start"
+                  role="slider"
+                  aria-label="مقبض بداية القص"
+                  aria-valuemin="0"
+                  aria-valuemax="10"
+                  aria-valuenow="0"
+                ></button>
+                <button
+                  id="endHandle"
+                  type="button"
+                  class="trim-handle is-end"
+                  role="slider"
+                  aria-label="مقبض نهاية القص"
+                  aria-valuemin="0"
+                  aria-valuemax="10"
+                  aria-valuenow="3"
+                ></button>
+              </div>
+            </div>
+
+            <p class="trim-hint">اسحب المقبضين لتحديد الجزء المطلوب — المعاينة بتتحدث لحظيًا من بداية القص.</p>
+          </div>
+        </article>
+
+        <!-- Step 03: Recipient, Sound & Send -->
+        <article class="step-card" data-step="3">
+          <span class="step-watermark mono" aria-hidden="true">03</span>
+          <div class="step-head">
+            <h2 class="step-title">
+              <span class="step-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </span>
+              المستلم والإرسال
+            </h2>
+          </div>
+
+          <!-- Saved Recipients Dropdown -->
+          <div class="recipient-box">
+            <div class="recipient-row">
+              <select id="recipientSelect" class="field-select" aria-label="اختر المستلم">
+                <option value="self">رسائل لنفسي</option>
+                <option value="new">رقم جديد...</option>
+              </select>
+              <button id="deleteContactBtn" type="button" class="btn btn-ghost hidden" title="حذف جهة الاتصال">
+                حذف
+              </button>
+            </div>
+
+            <div id="newRecipientFields" class="recipient-new-fields hidden">
+              <div class="recipient-phone-grid">
+                <select id="recipientCountrySelect" class="field-select" aria-label="كود دولة المستلم">
                   <option value="20" selected>مصر (+20)</option>
                   <option value="966">السعودية (+966)</option>
                   <option value="971">الإمارات (+971)</option>
@@ -111,217 +293,197 @@
                   <option value="974">قطر (+974)</option>
                   <option value="962">الأردن (+962)</option>
                   <option value="212">المغرب (+212)</option>
-                  <option value="">دولي (مع رمز الدولة)</option>
-                </select>
-                <div class="pair-input-row">
-                  <input id="pairPhoneInput" type="tel" dir="ltr" placeholder="01012345678" required />
-                  <button id="pairBtn" type="submit" class="btn btn-primary">طلب</button>
-                </div>
-              </div>
-            </form>
-
-            <div id="pairingCodeBox" class="pairing-code-box hidden">
-              <span class="field-label">أدخل هذا الرمز في هاتفك:</span>
-              <div id="pairingCodeValue" class="pairing-code-value" dir="ltr">---- ----</div>
-              <p class="hint-text">
-                الأجهزة المرتبطة &larr; ربط جهاز &larr; الربط برقم الهاتف بدلاً من ذلك.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step 2: Sticker Studio + Recipient -->
-      <div class="stack">
-        <section class="card" aria-labelledby="studioTitle">
-          <div class="card-header">
-            <h2 id="studioTitle">صناعة وإرسال الملصق</h2>
-            <span class="meta-chip">WebP 512&times;512 + Opus</span>
-          </div>
-
-          <!-- Recipient Selection -->
-          <div class="control-block" style="margin-bottom: 18px;">
-            <div class="tabs" role="tablist" style="margin-bottom: 12px;">
-              <button id="targetOtherTab" type="button" class="tab active" role="tab" aria-selected="true">
-                إرسال لرقم واتساب
-              </button>
-              <button id="targetSelfTab" type="button" class="tab" role="tab" aria-selected="false">
-                إرسال لنفسي (مراسلة نفسك)
-              </button>
-            </div>
-
-            <div id="targetPhoneWrap">
-              <label for="recipientPhoneInput" class="field-label">رقم الواتساب المستلم</label>
-              <div class="phone-row">
-                <select id="recipientCountrySelect" aria-label="رمز دولة المستلم">
-                  <option value="20" selected>مصر (+20)</option>
-                  <option value="966">السعودية (+966)</option>
-                  <option value="971">الإمارات (+971)</option>
-                  <option value="965">الكويت (+965)</option>
-                  <option value="974">قطر (+974)</option>
-                  <option value="973">البحرين (+973)</option>
-                  <option value="968">عُمان (+968)</option>
-                  <option value="962">الأردن (+962)</option>
-                  <option value="970">فلسطين (+970)</option>
-                  <option value="961">لبنان (+961)</option>
-                  <option value="964">العراق (+964)</option>
-                  <option value="212">المغرب (+212)</option>
-                  <option value="213">الجزائر (+213)</option>
-                  <option value="216">تونس (+216)</option>
-                  <option value="">دولي (بدون بادئة)</option>
+                  <option value="">دولي</option>
                 </select>
                 <input
                   id="recipientPhoneInput"
                   type="tel"
                   dir="ltr"
+                  class="field-input mono"
                   placeholder="01012345678"
                   autocomplete="tel"
                 />
               </div>
+
+              <label class="save-check-row" for="saveContactCheck">
+                <input id="saveContactCheck" type="checkbox" />
+                <span>احفظ الرقم في جهات الاتصال</span>
+              </label>
+
+              <input
+                id="contactNameInput"
+                type="text"
+                class="field-input hidden"
+                placeholder="اسم جهة الاتصال (مثلاً: أحمد)"
+              />
             </div>
-
-            <p id="targetSelfNote" class="hint-text hidden">
-              سيتم إرسال الملصق مباشرة إلى محادثتك الخاصة (مراسلة نفسك) على حسابك المرتبط.
-            </p>
           </div>
 
-          <!-- Media Mode Tabs -->
-          <div class="tabs" role="tablist">
-            <button id="modeVideoTab" type="button" class="tab active" role="tab" aria-selected="true">
-              فيديو إلى ملصق صوتي
-            </button>
-            <button id="modeImageAudioTab" type="button" class="tab" role="tab" aria-selected="false">
-              صورة + ملف صوتي
-            </button>
-          </div>
-
-          <!-- Video Mode -->
-          <div id="videoModePanel">
-            <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="رفع ملف فيديو">
-              <input id="videoInput" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" hidden />
-              <div class="drop-zone-content">
-                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" x2="12" y1="3" y2="15" />
+          <button id="soundToggle" type="button" class="sound-toggle" aria-pressed="true">
+            <span class="sound-toggle-info">
+              <span class="sound-toggle-icon" aria-hidden="true">
+                <svg id="soundOnIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                 </svg>
-                <p class="drop-title">اسحب الفيديو وأفلته هنا، أو اضغط للاختيار</p>
-                <p class="drop-subtitle">MP4 أو MOV أو WebM بحد أقصى 30 ميجابايت</p>
+                <svg id="soundOffIcon" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="22" x2="9" y1="9" y2="15" />
+                  <line x1="22" x2="16" y1="15" y2="9" />
+                </svg>
+              </span>
+              <span>
+                <span class="sound-toggle-title">الصوت مفعّل</span>
+                <span id="soundToggleSub" class="sound-toggle-sub">إرسال ملصق واتساب متحرك بالصوت</span>
+              </span>
+            </span>
+            <span class="pill-switch" aria-hidden="true"></span>
+          </button>
+
+          <button id="sendBtn" type="button" class="btn btn-hero" disabled>
+            <span id="sendIdleLabel" style="display: inline-flex; align-items: center; gap: 8px;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              <span>ابعت</span>
+            </span>
+            <span id="sendWaveLabel" class="hidden" style="display: inline-flex; align-items: center; gap: 10px;">
+              <span class="wave" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </span>
+              <span>جاري التحويل والإرسال...</span>
+            </span>
+          </button>
+
+          <div id="errorBanner" class="status-banner hidden" role="alert">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" x2="12" y1="8" y2="12" />
+              <line x1="12" x2="12.01" y1="16" y2="16" />
+            </svg>
+            <span id="errorText"></span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Hero Preview Column: 55% on Left (Desktop), Top (Mobile) -->
+      <section class="preview-column" aria-label="معاينة الملصق">
+        <div class="preview-frame-outer">
+          <div class="preview-stage">
+            <div class="stage-header">
+              <span class="stage-title">
+                <svg class="icon" style="color: var(--lime);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" />
+                  <path d="M14 3v4a2 2 0 0 0 2 2h4" />
+                </svg>
+                <span id="stageTitleText">معاينة الملصق</span>
+              </span>
+              <span id="stageMeta" class="stage-meta mono">512×512</span>
+            </div>
+
+            <!-- Live Video Preview Mode -->
+            <div id="livePreviewWrap">
+              <div class="sticker-canvas">
+                <div id="emptyStage" class="empty-stage">
+                  <div class="empty-icon-wrap" aria-hidden="true">
+                    <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="6 3 20 12 6 21 6 3" />
+                    </svg>
+                  </div>
+                  <strong>الملصق هنا هو البطل</strong>
+                  <p>ارفع أي فيديو عشان تشوف المعاينة المربعة بالصوت والصورة لحظيًا.</p>
+                </div>
+
+                <video id="previewVideo" class="preview-video hidden" playsinline webkit-playsinline preload="auto"></video>
+
+                <div id="autoplayPrompt" class="play-audio-overlay hidden">
+                  <button id="unblockAudioBtn" type="button" class="btn-sound-prompt">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    </svg>
+                    <span>شغّل الصوت</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="playbackBar" class="playback-bar hidden" style="margin-top: 14px;">
+                <button id="playPauseBtn" type="button" class="playback-btn" aria-label="تشغيل أو إيقاف المعاينة">
+                  <svg id="playIcon" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  <svg id="pauseIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="4" width="4" height="16" />
+                    <rect x="14" y="4" width="4" height="16" />
+                  </svg>
+                </button>
+
+                <div class="playback-times mono" dir="ltr">
+                  <span id="currentTimeLabel" class="highlight">00:00.0</span>
+                  <span>/</span>
+                  <span id="clipRangeLabel">00:00.0</span>
+                </div>
               </div>
             </div>
 
-            <div id="videoEditor" class="editor-section hidden">
-              <div class="file-bar">
-                <span id="videoFileName" class="file-name"></span>
-                <button id="changeVideoBtn" type="button" class="btn btn-ghost">تغيير الفيديو</button>
-              </div>
-
-              <div class="video-frame">
-                <video id="videoPreview" controls playsinline preload="metadata"></video>
-              </div>
-
-              <div class="controls-grid">
-                <div class="control-block">
-                  <div class="control-head">
-                    <label for="startTimeInput" class="field-label">وقت البداية (بالثواني)</label>
-                    <span id="startTimeReadout" class="value-pill" dir="ltr">0.0s</span>
-                  </div>
-                  <input id="startTimeInput" type="number" min="0" step="0.1" value="0" dir="ltr" />
-                  <p class="micro-hint">يتزامن تلقائياً عند تقديم أو تأخير شريط الفيديو.</p>
-                </div>
-
-                <div class="control-block">
-                  <div class="control-head">
-                    <label for="durationSlider" class="field-label">مدة الملصق</label>
-                    <span id="durationReadout" class="value-pill" dir="ltr">3.0s</span>
-                  </div>
-                  <input id="durationSlider" type="range" min="1" max="10" step="0.5" value="3" />
-                  <div class="range-scale" dir="ltr">
-                    <span>1s</span>
-                    <span>5.5s</span>
-                    <span>10s</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="toggle-card">
-                <label class="toggle-row" for="includeAudioToggle">
-                  <div>
-                    <div class="toggle-title-row">
-                      <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-                      <span class="toggle-title">تضمين الصوت (Sound Sticker)</span>
+            <!-- Sent Result Mini WhatsApp Preview -->
+            <div id="resultWrap" class="wa-result-stage hidden">
+              <div class="wa-mini-chat">
+                <div class="wa-mini-topbar">
+                  <div class="wa-mini-contact">
+                    <span class="wa-mini-avatar mono">WA</span>
+                    <div>
+                      <span id="resultRecipientLabel" class="wa-mini-name">رسائل لنفسك</span>
+                      <span class="wa-mini-sub">الملصق اتبعت</span>
                     </div>
-                    <span class="toggle-desc">
-                      دمج الصوت بصيغة Ogg Opus ليشتغل عند الضغط على الملصق في واتساب.
+                  </div>
+                  <button id="backToEditBtn" type="button" class="btn btn-ghost">ملصق جديد</button>
+                </div>
+
+                <div class="wa-mini-body">
+                  <div class="wa-sticker-bubble">
+                    <img id="resultStickerImg" alt="معاينة الملصق المرسل" />
+                    <span id="resultSoundBadge" class="wa-sticker-sound-pill hidden">
+                      <svg class="icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      </svg>
+                      <span class="mono">SOUND</span>
                     </span>
                   </div>
-                  <input id="includeAudioToggle" type="checkbox" class="switch-input" checked />
-                  <span class="switch-track" aria-hidden="true"></span>
-                </label>
-              </div>
-            </div>
-          </div>
 
-          <!-- Image + Audio Mode -->
-          <div id="imageAudioModePanel" class="hidden">
-            <div class="controls-grid">
-              <div class="control-block">
-                <label for="imageFileInput" class="field-label">ملف الصورة (PNG / JPG / WebP)</label>
-                <input id="imageFileInput" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
-                <p class="micro-hint">تُحول تلقائياً إلى ملصق متحرك متكرر (2 ثانية).</p>
-              </div>
-              <div class="control-block">
-                <label for="audioFileInput" class="field-label">ملف الصوت (MP3 / WAV / OGG / M4A)</label>
-                <input id="audioFileInput" type="file" accept=".mp3,.wav,.ogg,.m4a,.aac,.opus,audio/*" />
-                <p class="micro-hint">يُضغط بصيغة Ogg Opus بحد أقصى 10 ثوانٍ.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 18px;">
-            <button id="sendStickerBtn" type="button" class="btn btn-primary btn-submit">
-              <span id="submitSpinner" class="spinner small hidden"></span>
-              <span id="submitBtnText">تحويل وإرسال على واتساب</span>
-            </button>
-          </div>
-
-          <div id="errorBox" class="notice-box hidden" style="margin-top: 16px; margin-bottom: 0;" role="alert"></div>
-        </section>
-
-        <!-- Sent Result Card -->
-        <section id="resultSection" class="card hidden" aria-live="polite">
-          <div class="card-header">
-            <h2>تم إرسال الملصق بنجاح</h2>
-            <span id="resultTypeChip" class="meta-chip">ملصق صوتي</span>
-          </div>
-
-          <div class="claim-card">
-            <div class="sticker-preview-box">
-              <img id="resultWebpPreview" alt="معاينة الملصق المتحرك" />
-            </div>
-
-            <div class="claim-details">
-              <div class="wa-bubble-row">
-                <div>
-                  <span class="field-label" style="margin: 0; color: rgba(233, 237, 239, 0.8);">تم الإرسال إلى:</span>
-                  <span id="resultPhone" class="code-value" dir="ltr">+20...</span>
+                  <div class="wa-bubble-footer">
+                    <span class="wa-check" aria-hidden="true">
+                      <svg class="icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 7 17l-5-5" />
+                        <path d="m22 10-7.5 7.5L13 16" />
+                      </svg>
+                    </span>
+                    <span>الملصق اتبعت</span>
+                  </div>
                 </div>
-                <span class="double-check" aria-label="تم الإرسال">✓✓</span>
               </div>
 
-              <div id="resultAudioWrap" class="hidden">
-                <span class="field-label">معاينة الصوت المدمج:</span>
-                <audio id="resultAudioPreview" class="audio-player" controls></audio>
+              <div class="success-banner">
+                <span class="success-banner-left">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  <span id="successBannerText">الملصق اتبعت على واتساب</span>
+                </span>
+                <button id="sendAnotherBtn" type="button" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;">
+                  تعديل
+                </button>
               </div>
-
-              <p id="resultMetaText" class="hint-text"></p>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

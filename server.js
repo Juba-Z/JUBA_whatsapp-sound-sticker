@@ -1,24 +1,104 @@
 import 'dotenv/config';
-import { randomUUID } from 'crypto';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
 import { promises as fs } from 'fs';
 import multer from 'multer';
 import os from 'os';
 import path from 'path';
+import QRCode from 'qrcode';
 import { fileURLToPath } from 'url';
+import { addContact, deleteContact, listContacts } from './lib/contactsStore.js';
 import { convertImageAudioToSticker, convertVideoToSticker } from './lib/mediaConverter.js';
-import { normalizeWhatsAppPhone, sessionManager } from './lib/sessionManager.js';
+import { normalizeWhatsAppPhone, whatsappSession } from './lib/sessionManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = String(process.env.HOST || '127.0.0.1').trim();
+const IS_LAN_MODE = HOST !== '127.0.0.1' && HOST !== 'localhost' && HOST !== '::1';
+const ACCESS_PIN = String(process.env.ACCESS_PIN || '').trim();
+
+if (IS_LAN_MODE && !ACCESS_PIN) {
+  console.error(
+    '\n[Security] Refusing to start in LAN mode (HOST=' + HOST + ') without ACCESS_PIN in .env.\n' +
+    '[أمان] لا يمكن تشغيل الخادم على الشبكة المحلية بدون تعيين ACCESS_PIN في ملف .env.\n' +
+    'Set ACCESS_PIN=your-secret-pin in .env (or use HOST=127.0.0.1 for local-only access).\n'
+  );
+  process.exit(1);
+}
+
+const COOKIE_NAME = 'juba_auth';
+const COOKIE_SECRET = createHmac('sha256', randomBytes(32))
+  .update(ACCESS_PIN || 'local')
+  .digest('hex');
+
+function signAuthCookieValue() {
+  const payload = `ok.${Date.now()}`;
+  const sig = createHmac('sha256', COOKIE_SECRET).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
+function parseCookies(headerValue) {
+  const result = {};
+  if (!headerValue) return result;
+  for (const part of String(headerValue).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    result[key] = decodeURIComponent(val);
+  }
+  return result;
+}
+
+function safeEqualString(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+function isRequestAuthenticated(req) {
+  if (!IS_LAN_MODE) return true;
+  const cookies = parseCookies(req.headers.cookie);
+  const raw = cookies[COOKIE_NAME];
+  if (!raw) return false;
+  const parts = raw.split('.');
+  if (parts.length !== 3) return false;
+  const payload = `${parts[0]}.${parts[1]}`;
+  const expectedSig = createHmac('sha256', COOKIE_SECRET).update(payload).digest('hex');
+  return safeEqualString(parts[2], expectedSig);
+}
+
+function requirePinIfLan(req, res, next) {
+  if (!IS_LAN_MODE || isRequestAuthenticated(req)) {
+    return next();
+  }
+  return res.status(401).json({
+    ok: false,
+    code: 'PIN_REQUIRED',
+    error: 'يرجى إدخال رمز الدخول (PIN) للمتابعة.'
+  });
+}
+
+function getLanIPv4Addresses() {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const list of Object.values(nets)) {
+    if (!Array.isArray(list)) continue;
+    for (const net of list) {
+      if (net.family === 'IPv4' && !net.internal) {
+        ips.push(net.address);
+      }
+    }
+  }
+  return ips;
+}
+
 const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
 const UPLOAD_DIR = path.join(os.tmpdir(), 'wa-sound-sticker-uploads');
-
 await fs.mkdir(UPLOAD_DIR, { recursive: true });
-await sessionManager.init();
 
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.webm']);
 const VIDEO_MIMES = new Set(['video/mp4', 'video/quicktime', 'video/webm']);
@@ -68,17 +148,6 @@ const upload = multer({
   }
 });
 
-const sendStickerLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: Number(process.env.RATE_LIMIT_MAX || 30),
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    ok: false,
-    error: 'تم تجاوز الحد المسموح به من الطلبات. يرجى الانتظار بضع دقائق ثم المحاولة مجدداً.'
-  }
-});
-
 const stickerUploadFields = upload.fields([
   { name: 'video', maxCount: 1 },
   { name: 'image', maxCount: 1 },
@@ -98,7 +167,7 @@ async function cleanupTempPaths(paths) {
     paths.map((p) =>
       fs.unlink(p).catch((err) => {
         if (err.code !== 'ENOENT') {
-          console.error('[Upload Cleanup] Failed to remove:', p, err);
+          console.error('[Upload Cleanup] Failed to remove temp file:', err?.message || err);
         }
       })
     )
@@ -135,82 +204,133 @@ async function convertRequestMedia(req) {
   throw err;
 }
 
-function getSessionIdFromReq(req) {
-  return String(req.headers['x-session-id'] || req.body?.sessionId || '').trim();
-}
-
 const app = express();
-app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/admin', (_req, res) => {
-  res.redirect('/');
-});
-
+// Public health & PIN auth endpoints
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, activeSessions: sessionManager.getActiveCount() });
+  res.json({ ok: true, connected: whatsappSession.status === 'connected' });
 });
 
-app.get('/api/status', async (req, res) => {
-  try {
-    const session = await sessionManager.getOrCreateSession(getSessionIdFromReq(req));
-    res.json(session.getStatus());
-  } catch (err) {
-    console.error('[API /api/status] Error:', err);
-    res.status(503).json({ ok: false, error: err.message || 'تعذر تهيئة الجلسة.' });
+app.get('/api/auth/status', (req, res) => {
+  res.json({
+    pinRequired: IS_LAN_MODE,
+    authenticated: isRequestAuthenticated(req)
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  if (!IS_LAN_MODE) {
+    return res.json({ ok: true, pinRequired: false, authenticated: true });
   }
+  const candidate = String(req.body?.pin || '').trim();
+  if (!safeEqualString(candidate, ACCESS_PIN)) {
+    return res.status(401).json({ ok: false, error: 'رمز الدخول (PIN) غير صحيح.' });
+  }
+  const token = signAuthCookieValue();
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800`
+  );
+  return res.json({ ok: true, pinRequired: true, authenticated: true });
+});
+
+app.post('/api/auth/logout', (_req, res) => {
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+  return res.json({ ok: true });
+});
+
+// Protect all remaining /api routes when running in LAN mode
+app.use('/api', requirePinIfLan);
+
+app.get('/api/status', (_req, res) => {
+  res.json(whatsappSession.getStatus());
 });
 
 app.post('/api/pair', async (req, res) => {
   try {
-    const session = await sessionManager.getOrCreateSession(getSessionIdFromReq(req));
-    const pairingCode = await session.requestPairingCode(
+    const pairingCode = await whatsappSession.requestPairingCode(
       req.body?.phoneNumber,
       req.body?.countryCode ?? ''
     );
-    res.json({ ok: true, sessionId: session.sessionId, pairingCode });
+    res.json({ ok: true, pairingCode });
   } catch (err) {
-    console.error('[API /api/pair] Error:', err);
+    console.error('[API /api/pair] Error:', err?.message || err);
     res.status(400).json({ ok: false, error: err.message || 'فشل طلب رمز الاقتران.' });
   }
 });
 
-app.post('/api/reconnect', async (req, res) => {
+app.post('/api/reconnect', async (_req, res) => {
   try {
-    const session = await sessionManager.getOrCreateSession(getSessionIdFromReq(req));
-    await session.reconnectFresh();
-    res.json({ ok: true, sessionId: session.sessionId });
+    await whatsappSession.reconnectFresh();
+    res.json({ ok: true });
   } catch (err) {
-    console.error('[API /api/reconnect] Error:', err);
+    console.error('[API /api/reconnect] Error:', err?.message || err);
     res.status(500).json({ ok: false, error: err.message || 'فشل إعادة الاتصال.' });
   }
 });
 
-app.post('/api/logout', async (req, res) => {
+app.post('/api/logout', async (_req, res) => {
   try {
-    const session = await sessionManager.getOrCreateSession(getSessionIdFromReq(req));
-    await session.logout();
-    res.json({ ok: true, sessionId: session.sessionId });
+    await whatsappSession.logout();
+    res.json({ ok: true });
   } catch (err) {
-    console.error('[API /api/logout] Error:', err);
+    console.error('[API /api/logout] Error:', err?.message || err);
     res.status(500).json({ ok: false, error: err.message || 'فشل تسجيل الخروج.' });
   }
 });
 
-app.post('/api/send-sticker', sendStickerLimiter, stickerUploadFields, async (req, res) => {
+// Saved contacts CRUD
+app.get('/api/contacts', async (_req, res) => {
+  try {
+    const contacts = await listContacts();
+    res.json({ ok: true, contacts });
+  } catch (err) {
+    console.error('[API GET /api/contacts] Error:', err?.message || err);
+    res.status(500).json({ ok: false, error: 'تعذر قراءة جهات الاتصال المحفوظة.' });
+  }
+});
+
+app.post('/api/contacts', async (req, res) => {
+  try {
+    const contact = await addContact({
+      name: req.body?.name,
+      countryCode: req.body?.countryCode ?? '',
+      phone: req.body?.phone
+    });
+    res.status(201).json({ ok: true, contact });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'تعذر حفظ جهة الاتصال.' });
+  }
+});
+
+app.delete('/api/contacts/:id', async (req, res) => {
+  try {
+    const removed = await deleteContact(req.params.id);
+    if (!removed) {
+      return res.status(404).json({ ok: false, error: 'جهة الاتصال غير موجودة.' });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[API DELETE /api/contacts] Error:', err?.message || err);
+    return res.status(500).json({ ok: false, error: 'تعذر حذف جهة الاتصال.' });
+  }
+});
+
+// Convert & send Sound Sticker
+app.post('/api/send-sticker', stickerUploadFields, async (req, res) => {
   const tempPaths = getTempUploadPaths(req);
 
   try {
-    const session = await sessionManager.getOrCreateSession(getSessionIdFromReq(req));
-    if (session.status !== 'connected') {
+    if (whatsappSession.status !== 'connected') {
       return res.status(409).json({
         ok: false,
         error: 'حسابك غير متصل بواتساب حالياً. امسح رمز QR أو اطلب رمز الاقتران أولاً.'
       });
     }
 
-    const toSelf = String(req.body?.toSelf ?? 'false') === 'true';
+    const toSelf = String(req.body?.toSelf ?? 'true') === 'true';
     const rawPhone = req.body?.phoneNumber ?? '';
     const countryCode = req.body?.countryCode ?? '';
 
@@ -219,7 +339,7 @@ app.post('/api/send-sticker', sendStickerLimiter, stickerUploadFields, async (re
     }
 
     const converted = await convertRequestMedia(req);
-    const sent = await session.sendSticker({
+    const sent = await whatsappSession.sendSticker({
       toSelf,
       rawPhone,
       countryCode,
@@ -230,7 +350,6 @@ app.post('/api/send-sticker', sendStickerLimiter, stickerUploadFields, async (re
 
     return res.json({
       ok: true,
-      sessionId: session.sessionId,
       phone: sent.phone,
       targetJid: sent.targetJid,
       messageId: sent.messageId,
@@ -240,13 +359,13 @@ app.post('/api/send-sticker', sendStickerLimiter, stickerUploadFields, async (re
       sizeKB: Math.round((converted.webpSizeBytes / 1024) * 10) / 10,
       audioSizeKB: converted.audioSizeBytes ? Math.round((converted.audioSizeBytes / 1024) * 10) / 10 : 0,
       duration: converted.duration,
-      previewDataUrl: `data:image/webp;base64,${converted.webpBuffer.toString('base64')}`,
-      audioDataUrl: converted.audioBuffer
-        ? `data:audio/ogg;base64,${converted.audioBuffer.toString('base64')}`
-        : null
+      webpDurationSec: converted.webpDurationSec,
+      audioDurationSec: converted.audioDurationSec,
+      syncDiffMs: converted.syncDiffMs,
+      previewDataUrl: `data:image/webp;base64,${converted.webpBuffer.toString('base64')}`
     });
   } catch (err) {
-    console.error('[API /api/send-sticker] Error:', err);
+    console.error('[API /api/send-sticker] Error:', err?.message || err);
     const status = err.statusCode || (err.message?.includes('رقم') ? 400 : 500);
     return res.status(status).json({
       ok: false,
@@ -258,7 +377,7 @@ app.post('/api/send-sticker', sendStickerLimiter, stickerUploadFields, async (re
 });
 
 app.use((err, _req, res, _next) => {
-  console.error('[Express Error]', err);
+  console.error('[Express Error]', err?.message || err);
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({
@@ -271,6 +390,26 @@ app.use((err, _req, res, _next) => {
   return res.status(400).json({ ok: false, error: err.message || 'طلب غير صالح.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`[Server] Multi-User WhatsApp Sound Sticker App running at http://localhost:${PORT}`);
+app.listen(PORT, HOST, async () => {
+  console.log(`[Server] JUBA Sound Sticker Studio running at http://localhost:${PORT} (bind: ${HOST})`);
+
+  if (IS_LAN_MODE) {
+    const lanIps = getLanIPv4Addresses();
+    const primaryLan = lanIps[0];
+    if (primaryLan) {
+      const lanUrl = `http://${primaryLan}:${PORT}`;
+      console.log(`[LAN] Open on your phone: ${lanUrl}`);
+      try {
+        const qrText = await QRCode.toString(lanUrl, { type: 'terminal', small: true });
+        console.log(qrText);
+      } catch {
+        // Ignore terminal QR rendering issues
+      }
+    }
+    console.log('[Security] LAN access is protected by ACCESS_PIN.');
+  }
+
+  whatsappSession.init().catch((err) => {
+    console.error('[WhatsApp] Startup init failed:', err?.message || err);
+  });
 });
