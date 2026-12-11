@@ -1,76 +1,84 @@
-# JUBA — استوديو ملصقات واتساب الصوتية
+# JUBA WhatsApp Sound Sticker
 
-أداة شخصية محلية لتحويل مقاطع الفيديو إلى **ملصقات واتساب متحركة بصوت حقيقي (WebP 512×512 + Ogg Opus)** وإرسالها مباشرة إلى «رسائل لنفسك» أو إلى أي جهة اتصال محفوظة، بدون خدمات خارجية.
+A local Node.js web app for turning short video clips into animated WhatsApp stickers **with real audio** (512x512 animated WebP + Ogg Opus) and sending them straight from your own WhatsApp account to yourself or saved contacts.
 
-> **تحذير مهم:** يعتمد هذا التطبيق على مكتبة `@whiskeysockets/baileys` غير الرسمية، كما يعتمد إرسال الملصقات الصوتية على بنية بروتوكول غير موثّقة (`field_134 -> field_1 -> field_26`) قد تتغير أو تتوقف بعد تحديثات واتساب. استخدم الأداة للاستخدام الشخصي فقط وعلى مسؤوليتك.
+No third-party servers, no manual FFmpeg setup — everything runs locally.
 
----
+## Requirements
 
-## المتطلبات
-- **Node.js 20+** ([nodejs.org](https://nodejs.org))
-- لا يلزم تثبيت FFmpeg على النظام؛ التطبيق يتضمن `ffmpeg-static` و`ffprobe-static`.
+- Node.js 20+
+- That's it (`ffmpeg-static` and `ffprobe-static` are bundled).
 
----
+## Running it
 
-## التشغيل السريع
+Clone the repo:
 
-### على ويندوز
-اضغط مرتين على **`start.bat`** — سيتأكد من وجود Node.js، ويثبّت الحزم تلقائياً في أول تشغيل فقط، ثم يشغّل الخادم ويفتح `http://localhost:3000` تلقائياً في المتصفح.
+```bash
+git clone https://github.com/Juba-Z/JUBA_whatsapp-sound-sticker.git
+cd JUBA_whatsapp-sound-sticker
+```
 
-### على macOS / Linux
+**Windows:** double-click `start.bat`. It installs dependencies on the first run, starts the server, and opens `http://localhost:3000`.
+
+**macOS / Linux:**
+
 ```bash
 chmod +x start.sh
 ./start.sh
 ```
 
-### أو يدوياً من الطرفية
+Or just run it manually:
+
 ```bash
 npm install
 npm start
 ```
-ولوضع التطوير مع إعادة التشغيل التلقائي عند التعديل:
+
+For auto-reload while editing:
+
 ```bash
 npm run dev
 ```
 
----
+## Linking WhatsApp
 
-## ربط واتساب (مرة واحدة فقط)
-1. عند فتح التطبيق لأول مرة، سيظهر **رمز QR** افتراضياً:
-   - افتح واتساب ← **الأجهزة المرتبطة** ← **ربط جهاز** ← امسح الرمز.
-2. يمكنك أيضاً التبديل إلى تبويب **رمز الاقتران بالرقم** وإدخال رقمك للحصول على كود من 8 رموز.
-3. تُحفظ الجلسة محلياً في `data/auth_session` وتعيد الاتصال تلقائياً عند كل تشغيل بدون الحاجة لإعادة المسح.
-4. بمجرد الاتصال، تختفي بطاقة الربط وتظهر نقطة خضراء بجانب رقمك المرتبط.
+The first time you open the app, scan the QR code from WhatsApp (`Linked Devices` -> `Link a Device`), or switch to the phone-number pairing code tab if you prefer that.
 
----
+Your session is saved locally in `data/auth_session` and reconnects automatically next time you start the app. Once linked, the pairing panel hides and you just see your connected number.
 
-## الاستخدام وجهات الاتصال المحفوظة
-1. اسحب الفيديو أو اختره (`MP4`, `MOV`, `WebM` حتى `30 MB`).
-2. قصّ المقطع بمقبضين (حتى `10` ثوانٍ) — المعاينة المربعة تعكس القص الفعلي (`cover`) وتزامن الصوت والصورة بدقة.
-3. اختر المستلم من القائمة:
-   - **رسائل لنفسي** (الافتراضي).
-   - أي جهة اتصال محفوظة (تُخزّن محلياً في `data/contacts.json` ويمكن حذفها بضغطة واحدة).
-   - **رقم جديد...** مع خيار **«احفظ الرقم في جهات الاتصال»** لحفظه تلقائياً.
-4. اضغط **ابعت** — يصل الملصق مباشرة على واتساب بعلامة الصوت، ويُحفظ آخر مستلم تم اختياره تلقائياً.
+## Usage
 
----
+1. Drop or pick a video (`MP4`, `MOV`, or `WebM`, up to 30 MB).
+2. Drag the trim handles to pick a clip (up to 10 seconds). The square preview shows the exact `cover` crop that gets sent, and audio duration is matched to the final WebP frame duration so they stay in sync.
+3. Choose who gets it:
+   - **Message Yourself** (default)
+   - Any saved contact (stored locally in `data/contacts.json`)
+   - A new number (with an option to save it for next time)
+4. Hit send.
 
-## الاستخدام من الموبايل (على نفس الشبكة Wi-Fi)
-1. انسخ `.env.example` إلى `.env` واضبط:
-   ```env
-   PORT=3000
-   HOST=0.0.0.0
-   ACCESS_PIN=1234
-   DATA_DIR=./data
-   ```
-2. شغّل التطبيق (`start.bat` أو `npm start`).
-3. سيطبع الخادم رابط الشبكة المحلية مثل `http://192.168.1.10:3000` مع **QR Code** في الطرفية لفتحه مباشرة من كاميرا الموبايل.
-4. عند الفتح من الموبايل ستظهر شاشة إدخال `ACCESS_PIN`؛ وبعد إدخاله يُصدر الخادم Cookie موقّع (`HttpOnly`) لحماية جميع نقاط `/api/*`.
+## Using it from your phone (same Wi-Fi)
 
----
+By default the server only binds to `127.0.0.1`. If you want to open it from your phone on the same network:
 
-## ملاحظات الأمان والخصوصية
-- بشكل افتراضي يعمل الخادم على `127.0.0.1` فقط (جهازك وحده).
-- عند تشغيل وضع الشبكة المحلية (`HOST=0.0.0.0`)، يرفض الخادم البدء تماماً إذا لم يتم تعيين `ACCESS_PIN` في `.env`.
-- لا تشارك مجلد `data/` ولا ملف `.env` أبداً (كلاهما مستبعد تلقائياً في `.gitignore`).
-- لا يقوم التطبيق بتسجيل أرقام الهواتف أو بيانات الجلسة أو الوسائط في السجلات (Logs).
+1. Copy `.env.example` to `.env`:
+
+```env
+PORT=3000
+HOST=0.0.0.0
+ACCESS_PIN=1234
+DATA_DIR=./data
+```
+
+2. Start the server. It will print your local LAN URL and a terminal QR code you can scan from your phone.
+3. Enter your `ACCESS_PIN` on the phone once to unlock the session (stored in a signed `HttpOnly` cookie).
+
+If `HOST` is set to anything other than `127.0.0.1` without an `ACCESS_PIN`, the server refuses to start.
+
+## How the sound sticker part works
+
+Standard Baileys `WAProto` doesn't expose the sound sticker fields yet, so `lib/soundSticker.js` uploads the animated WebP and Ogg Opus audio separately and packs the raw protobuf payload (`Message.field_134 -> field_1 -> field_26 -> StickerMessage.field_26 AudioMessage`) before relaying it.
+
+## Notes
+
+- Don't commit or share `data/` or `.env` (both are gitignored).
+- This uses `@whiskeysockets/baileys` (unofficial WhatsApp Web client) and an undocumented protobuf layout for sound stickers. WhatsApp updates can break it at any time — use it for personal stuff at your own risk.
